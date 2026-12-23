@@ -128,6 +128,37 @@ TEST_CASE("TransactionGuard rolls back unless committed", "[storage]") {
     CHECK(accounts.list().size() == 1);
 }
 
+TEST_CASE("TransactionGuard nests with savepoints", "[storage]") {
+    auto db = migrated_memory_db();
+    storage::AccountRepository accounts(db);
+    {
+        storage::TransactionGuard outer(db);
+        accounts.insert({0, "Outer", "", "EUR"});
+        {
+            storage::TransactionGuard inner(db);
+            accounts.insert({0, "Inner rolled back", "", "EUR"});
+        }
+        {
+            storage::TransactionGuard inner(db);
+            accounts.insert({0, "Inner kept", "", "EUR"});
+            inner.commit();
+        }
+        CHECK(db.in_transaction());
+        CHECK(accounts.list().size() == 2);
+        outer.commit();
+    }
+    CHECK_FALSE(db.in_transaction());
+    CHECK(accounts.list().size() == 2);
+    {
+        // The outer guard decides: an inner commit is undone by an outer rollback.
+        storage::TransactionGuard outer(db);
+        storage::TransactionGuard inner(db);
+        accounts.insert({0, "Undone", "", "EUR"});
+        inner.commit();
+    }
+    CHECK(accounts.list().size() == 2);
+}
+
 TEST_CASE("constraint violations raise ConstraintError", "[storage]") {
     auto db = migrated_memory_db();
     storage::AccountRepository accounts(db);

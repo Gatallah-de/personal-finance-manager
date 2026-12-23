@@ -119,6 +119,7 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
     register_import_commands(app, context);
     register_rule_commands(app, context);
     register_report_and_budget_commands(app, context);
+    register_recurring_commands(app, context);
     register_config_commands(app, context);
     auto* tui_command = app.add_subcommand("tui", "Start the interactive terminal UI (default)");
 

@@ -21,11 +21,17 @@ function(finance_set_warnings target)
     endif()
 endfunction()
 
+option(FINANCE_PORTABLE "Linux/GCC: link libstdc++ and libgcc statically (release binaries)"
+       OFF)
+
 # Executables: warnings, plus a fully static runtime on MinGW so the binary does not
 # crash when another, incompatible libstdc++ DLL (e.g. Git for Windows') is first on PATH.
+# With FINANCE_PORTABLE, Linux binaries depend only on glibc.
 function(finance_configure_executable target)
     finance_set_warnings(${target})
     if(MINGW)
         target_link_options(${target} PRIVATE -static)
+    elseif(FINANCE_PORTABLE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        target_link_options(${target} PRIVATE -static-libstdc++ -static-libgcc)
     endif()
 endfunction()

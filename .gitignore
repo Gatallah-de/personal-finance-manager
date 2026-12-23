@@ -24,3 +24,6 @@ data.txt
 data.txt.bak
 *.csv
 !tests/fixtures/**/*.csv
+
+# Intermediate output of finance_tests "[.screenshot]" (see tools/ansi2svg.py)
+docs/*.ansi

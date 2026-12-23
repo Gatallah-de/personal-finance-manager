@@ -6,6 +6,7 @@ add_executable(finance_tests
     unit/test_money.cpp
     unit/test_paths.cpp
     unit/test_payee.cpp
+    unit/test_recurring.cpp
     unit/test_rules.cpp
     unit/test_sqlite.cpp
     unit/test_tui.cpp
@@ -13,6 +14,7 @@ add_executable(finance_tests
     integration/test_cli.cpp
     integration/test_importer.cpp
     integration/test_ledger.cpp
+    integration/test_recurring_service.cpp
     integration/test_reports.cpp
     integration/test_rules_service.cpp
     integration/test_storage.cpp)

@@ -6,6 +6,7 @@
 
 #include <finance/app/importer.hpp>
 #include <finance/app/ledger.hpp>
+#include <finance/app/recurring.hpp>
 #include <finance/app/reports.hpp>
 #include <finance/app/rules.hpp>
 #include <finance/core/money.hpp>
@@ -278,6 +279,73 @@ private:
     std::vector<app::MonthTotals> trend_;
     std::vector<std::string> expense_categories_;
     core::NumberFormat numbers_ = core::kGermanNumbers;
+};
+
+// --- Recurring ------------------------------------------------------------------------------
+
+/// Recurring payments followed by detected candidates ("suggestions") in one list.
+class RecurringModel {
+public:
+    explicit RecurringModel(storage::Database& db);
+
+    /// Links new bookings, then reloads payments, suggestions and the next 30 days.
+    void reload();
+    /// For tests: the date "today" is taken from (default: the real date).
+    void set_today(core::Date today);
+
+    [[nodiscard]] const std::vector<std::string>& lines() const noexcept { return lines_; }
+    [[nodiscard]] const std::vector<std::string>& upcoming_lines() const noexcept {
+        return upcoming_lines_;
+    }
+    [[nodiscard]] std::size_t payment_count() const noexcept { return payments_.size(); }
+    [[nodiscard]] std::size_t suggestion_count() const noexcept { return candidates_.size(); }
+    [[nodiscard]] bool selected_is_suggestion() const noexcept;
+    [[nodiscard]] bool selected_is_paused() const noexcept;
+    [[nodiscard]] std::string summary() const { return summary_; }
+    int selected = 0;
+
+    // The form, bound to widgets.
+    std::string name;
+    std::string amount;      // signed: negative for payments
+    int frequency_index = 1; // weekly, monthly, quarterly, yearly
+    std::string start;       // YYYY-MM-DD
+    std::string payee;       // empty: the name
+    std::string tolerance;
+    int category_index = 0; // 0 = none
+    bool auto_create = false;
+
+    void start_new();
+    bool start_edit(); // the selected payment
+    [[nodiscard]] bool editing() const noexcept { return editing_.has_value(); }
+    bool save();
+    bool remove_selected();
+    bool toggle_selected(); // pause / resume
+    bool accept_selected(); // add the selected suggestion
+    /// Books due auto-create payments up to today. Returns how many were booked.
+    std::size_t run_due();
+
+    [[nodiscard]] const std::vector<std::string>& category_choices() const noexcept {
+        return categories_;
+    }
+    static const std::vector<std::string>& frequency_choices();
+
+    Status status;
+
+private:
+    storage::Database& db_;
+    app::RecurringService service_;
+    app::Ledger ledger_;
+    std::optional<core::Date> today_;
+    std::vector<app::RecurringView> payments_;
+    std::vector<core::Candidate> candidates_;
+    std::vector<std::string> lines_;
+    std::vector<std::string> upcoming_lines_;
+    std::vector<std::string> categories_; // index 0: "(none)"
+    std::string summary_;
+    std::optional<core::Id> editing_;
+    core::NumberFormat numbers_ = core::kGermanNumbers;
+
+    [[nodiscard]] core::Date today() const;
 };
 
 } // namespace finance::tui

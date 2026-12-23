@@ -16,7 +16,7 @@ To look at the screens without a terminal: `finance_tests "[.screens]" -s`.
 
 ## Start and frame
 
-- [ ] `finance --db scratch.db` opens full screen; the header shows the version and four tabs.
+- [ ] `finance --db scratch.db` opens full screen; the header shows the version and five tabs.
 - [ ] `q` quits and restores the terminal (prompt and scrollback intact).
 - [ ] Resizing the window redraws without artefacts; the list keeps the selection visible.
 - [ ] `finance --db scratch.db | cat` prints a one-line hint instead of starting the UI.
@@ -62,6 +62,17 @@ To look at the screens without a terminal: `finance_tests "[.screens]" -s`.
 - [ ] `b`, Remove budget: the budget disappears.
 - [ ] The 12-month trend highlights the shown month.
 - [ ] `finance --db scratch.db config set number-format en`, restart: amounts show `1,234.56`.
+
+## Recurring (tab 5 / F5)
+
+- [ ] With a few months of bookings (e.g. `finance --db scratch.db tx add` of the same payee
+      on the same day of four months), the payee appears as a cyan suggestion; `a` adds it,
+      and it moves to the list with its bookings counted.
+- [ ] `n`: add "Test", amount `-5`, start today, tick "book automatically", Save; it appears
+      under "Next 30 days".
+- [ ] Quit and start again: tab 1 shows a "Test" booking for today (booked at start), and
+      tab 5 shows its next due date one month later.
+- [ ] Space pauses (dimmed) and resumes; `d` deletes after confirmation; the bookings stay.
 
 ## Help
 

@@ -2,6 +2,8 @@
 #include <finance/app/importer.hpp>
 #include <finance/app/ledger.hpp>
 #include <finance/app/paths.hpp>
+#include <finance/app/recurring.hpp>
+#include <finance/app/reports.hpp>
 #include <finance/core/date.hpp>
 #include <finance/storage/migrations.hpp>
 #include <finance/tui/components.hpp>
@@ -14,6 +16,8 @@
 #include <ftxui/screen/screen.hpp>
 
 #include <algorithm>
+#include <cstdint>
+#include <fstream>
 #include <string>
 
 using namespace finance;
@@ -371,6 +375,93 @@ TEST_CASE("tui: reports tab keys", "[tui][reports]") {
     CHECK_THAT(render(ui), ContainsSubstring("9 transaction(s)"));
 }
 
+TEST_CASE("tui: recurring model", "[tui][recurring]") {
+    using namespace std::chrono;
+    Fixture f;
+    for (const auto& d :
+         {2026y / September / 5, 2026y / October / 5, 2026y / November / 5, 2026y / December / 5}) {
+        app::NewTransaction t;
+        t.date = d;
+        t.amount = core::Money::from_cents(-999);
+        t.payee = "Spotify AB";
+        t.category = "Entertainment";
+        f.ledger.add_transaction(t);
+    }
+    tui::RecurringModel model(f.db);
+    model.set_today(2026y / December / 23);
+    REQUIRE(model.payment_count() == 0);
+    REQUIRE(model.suggestion_count() == 1);
+    CHECK_THAT(model.lines()[0], ContainsSubstring("Spotify"));
+    CHECK(model.selected_is_suggestion());
+    CHECK_FALSE(model.start_edit()); // a suggestion is added, not edited
+
+    REQUIRE(model.accept_selected());
+    CHECK(model.payment_count() == 1);
+    CHECK(model.suggestion_count() == 0);
+    CHECK_THAT(model.summary(), ContainsSubstring("-9,99 out"));
+    CHECK_THAT(model.upcoming_lines().at(0), ContainsSubstring("2027-01-05"));
+
+    model.start_new();
+    model.name = "Miete";
+    model.amount = "x";
+    CHECK_FALSE(model.save());
+    CHECK(model.status.error);
+    model.amount = "-900";
+    model.start = "2027-01-01";
+    model.category_index = index_of(model.category_choices(), "Rent");
+    REQUIRE(model.save());
+    REQUIRE(model.payment_count() == 2);
+    CHECK_THAT(model.upcoming_lines().at(0), ContainsSubstring("Miete"));
+
+    // Edit: the form is filled from the selected payment.
+    model.selected = 0; // by next due: Miete (2027-01-01) first
+    REQUIRE(model.start_edit());
+    CHECK(model.name == "Miete");
+    CHECK(model.amount == "-900,00");
+    CHECK(model.category_choices()[static_cast<std::size_t>(model.category_index)] == "Rent");
+    model.frequency_index = 2; // quarterly
+    REQUIRE(model.save());
+    CHECK_THAT(model.lines()[0], ContainsSubstring("quarterly"));
+
+    REQUIRE(model.toggle_selected());
+    CHECK(model.selected_is_paused());
+    CHECK_THAT(model.lines()[0], ContainsSubstring("paused"));
+    REQUIRE(model.remove_selected());
+    CHECK(model.payment_count() == 1);
+
+    // Auto-create books what is due.
+    model.start_new();
+    model.name = "Sparplan";
+    model.amount = "-100";
+    model.start = "2026-12-01";
+    model.auto_create = true;
+    REQUIRE(model.save());
+    CHECK(model.run_due() == 1);
+    CHECK_THAT(model.status.text, ContainsSubstring("Booked 1"));
+    CHECK(model.run_due() == 0);
+}
+
+TEST_CASE("tui: recurring tab keys", "[tui][recurring]") {
+    using ftxui::Event;
+    Fixture f;
+    auto ui = tui::make_app(f.db, [] {});
+    ui->OnEvent(Event::Character('5'));
+    auto screen = render(ui);
+    CHECK_THAT(screen, ContainsSubstring("5 Recurring"));
+    CHECK_THAT(screen, ContainsSubstring("No recurring payments"));
+    CHECK_THAT(screen, ContainsSubstring("Next 30 days"));
+    ui->OnEvent(Event::Character('n'));
+    CHECK_THAT(render(ui), ContainsSubstring("New recurring payment"));
+    for (const char c : std::string("Netflix")) {
+        ui->OnEvent(Event::Character(c));
+    }
+    ui->OnEvent(Event::Escape);
+    CHECK_THAT(render(ui), !ContainsSubstring("New recurring payment"));
+    ui->OnEvent(Event::F5);
+    ui->OnEvent(Event::F1);
+    CHECK_THAT(render(ui), ContainsSubstring("1 Transactions"));
+}
+
 // Hidden (run with: finance_tests "[.screens]" -s): prints the screens for a visual check.
 TEST_CASE("tui: print screens", "[.screens]") {
     using ftxui::Event;
@@ -399,4 +490,90 @@ TEST_CASE("tui: print screens", "[.screens]") {
     ui->OnEvent(Event::F4);
     // Shows the current month; the fixture data is from December 2026.
     show("reports");
+    ui->OnEvent(Event::F5);
+    show("recurring");
+}
+
+// Hidden (run with: finance_tests "[.screenshot]"): writes the README screenshots as ANSI text
+// (docs/screenshot-*.ansi in the working directory); tools/ansi2svg.py turns them into SVG.
+// All data is invented.
+TEST_CASE("tui: README screenshots", "[.screenshot]") {
+    using namespace std::chrono;
+    using ftxui::Event;
+    Fixture f;
+    std::uint32_t seed = 42;
+    const auto random = [&seed](int low, int high) {
+        seed = seed * 1664525U + 1013904223U;
+        return low + static_cast<int>((seed >> 8) % static_cast<std::uint32_t>(high - low + 1));
+    };
+    const auto add = [&](core::Date date, std::int64_t cents, const char* payee,
+                         const char* category) {
+        app::NewTransaction t;
+        t.date = date;
+        t.amount = core::Money::from_cents(cents);
+        t.payee = payee;
+        t.category = category;
+        f.ledger.add_transaction(t);
+    };
+    const char* grocers[] = {"REWE Markt", "EDEKA", "ALDI SUED", "Bäckerei Schäfer"};
+    const char* restaurants[] = {"Pizzeria Roma", "Café Central", "Sushi Bar"};
+    for (unsigned m = 1; m <= 12; ++m) {
+        const auto ym = 2026y / month{m};
+        const auto on = [&](unsigned d) { return core::Date{ym / std::chrono::day{d}}; };
+        add(on(1), -115000, "Hausverwaltung Muster", "Rent");
+        add(on(3), -5800, "Deutsche Bahn", "Transport");
+        add(on(5), -1099, "Spotify", "Subscriptions");
+        add(on(12), -1399, "Netflix", "Subscriptions");
+        add(on(15), -8500, "Stadtwerke", "Utilities");
+        add(on(28), 320000, "Muster GmbH", "Salary");
+        for (unsigned d = 2; d <= 27; d += 3) {
+            add(on(d), -random(1500, 9000), grocers[random(0, 3)], "Groceries");
+        }
+        for (int i = 0; i < 3; ++i) {
+            add(on(static_cast<unsigned>(random(1, 28))), -random(1800, 5500),
+                restaurants[random(0, 2)], "Dining out");
+        }
+        for (int i = 0; i < random(1, 3); ++i) {
+            add(on(static_cast<unsigned>(random(1, 28))), -random(2000, 14000), "Amazon",
+                "Shopping");
+        }
+    }
+    add(2026y / March / 1, -31200, "HUK-Coburg", "Insurance");
+    add(2026y / December / 18, -24900, "Elektro Markt", "Shopping");
+    app::BudgetService budgets(f.db);
+    budgets.set("Groceries", core::Money::from_cents(45000), 2026y / January);
+    budgets.set("Dining out", core::Money::from_cents(12000), 2026y / January);
+    budgets.set("Shopping", core::Money::from_cents(25000), 2026y / January);
+    app::RecurringService recurring(f.db);
+    for (const auto& c : recurring.detect()) {
+        if (c.payee != "Netflix") { // leave one as a suggestion
+            recurring.accept(c);
+        }
+    }
+
+    auto ui = tui::make_app(f.db, [] {});
+    const auto save = [&](const char* name) {
+        auto screen =
+            ftxui::Screen::Create(ftxui::Dimension::Fixed(118), ftxui::Dimension::Fixed(38));
+        ftxui::Render(screen, ui->Render());
+        std::ofstream out(std::string("docs/screenshot-") + name + ".ansi", std::ios::binary);
+        REQUIRE(out);
+        out << screen.ToString();
+    };
+    // Reports for December 2026, whatever today's date is.
+    ui->OnEvent(Event::Character('4'));
+    const auto today = core::today();
+    int delta = (static_cast<int>(today.year()) - 2026) * 12 +
+                static_cast<int>(static_cast<unsigned>(today.month())) - 12;
+    for (; delta > 0; --delta) {
+        ui->OnEvent(Event::ArrowLeft);
+    }
+    for (; delta < 0; ++delta) {
+        ui->OnEvent(Event::ArrowRight);
+    }
+    save("reports");
+    ui->OnEvent(Event::Character('5'));
+    save("recurring");
+    ui->OnEvent(Event::Character('1'));
+    save("transactions");
 }
