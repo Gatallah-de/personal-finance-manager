@@ -5,6 +5,7 @@ add_executable(finance_tests
     unit/test_import_core.cpp
     unit/test_money.cpp
     unit/test_paths.cpp
+    unit/test_payee.cpp
     unit/test_rules.cpp
     unit/test_sqlite.cpp
     unit/test_tui.cpp

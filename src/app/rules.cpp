@@ -1,5 +1,6 @@
 #include <finance/app/errors.hpp>
 #include <finance/app/rules.hpp>
+#include <finance/core/payee.hpp>
 #include <finance/core/text.hpp>
 #include <finance/storage/account_repository.hpp>
 #include <finance/storage/category_repository.hpp>
@@ -186,12 +187,15 @@ std::vector<PayeeSuggestion> RuleService::suggest(std::size_t limit) {
     storage::TransactionFilter filter;
     filter.uncategorized_only = true;
     for (const auto& t : storage::TransactionRepository(db_).query(filter)) {
-        const std::string key = core::fold_case(core::normalize_spaces(t.payee));
+        // Grouped by display name, so "REWE Markt GmbH" and "REWE MARKT" count together; a
+        // contains rule for the display name matches every original spelling.
+        const std::string name = core::display_payee(t.payee);
+        const std::string key = core::fold_case(name);
         if (key.empty()) {
             continue;
         }
         auto& group = groups[key];
-        ++group.spellings[std::string(core::normalize_spaces(t.payee))];
+        ++group.spellings[name];
         ++group.suggestion.count;
         group.suggestion.total += t.amount;
     }

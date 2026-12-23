@@ -2,6 +2,7 @@
 #include "table.hpp"
 #include <finance/app/errors.hpp>
 #include <finance/core/csv_writer.hpp>
+#include <finance/core/payee.hpp>
 #include <finance/core/text.hpp>
 
 #include <map>
@@ -45,7 +46,7 @@ struct Names {
 std::string one_line(const core::Transaction& t, const Names& names) {
     std::string line = "#" + std::to_string(t.id) + "  " + core::format_iso_date(t.booking_date) +
                        "  " + format_amount(t.amount) + " " + names.currency(t.account_id) + "  " +
-                       t.payee;
+                       core::display_payee(t.payee);
     if (const auto category = names.category(t.category_id); !category.empty()) {
         line += "  [" + category + "]";
     }
@@ -184,7 +185,10 @@ void register_show(CLI::App& tx, Context& context) {
         }
         out << "amount         " << format_amount(t.amount) << ' ' << names.currency(t.account_id)
             << '\n';
-        out << "payee          " << t.payee << '\n';
+        out << "payee          " << core::display_payee(t.payee) << '\n';
+        if (core::display_payee(t.payee) != t.payee) {
+            out << "payee (bank)   " << t.payee << '\n';
+        }
         out << "purpose        " << t.purpose << '\n';
         if (!t.counterparty_iban.empty()) {
             out << "iban           " << t.counterparty_iban << '\n';
@@ -292,8 +296,8 @@ void print_transactions(Context& context, const ListOptions& o) {
     for (const auto& t : transactions) {
         table.add_row({std::to_string(t.id), core::format_iso_date(t.booking_date),
                        names.account(t.account_id), format_amount(t.amount),
-                       core::utf8_truncate(t.payee, 28), core::utf8_truncate(t.purpose, 40),
-                       names.category(t.category_id)});
+                       core::utf8_truncate(core::display_payee(t.payee), 28),
+                       core::utf8_truncate(t.purpose, 40), names.category(t.category_id)});
         totals[names.currency(t.account_id)] += t.amount;
     }
     table.print(context.out);

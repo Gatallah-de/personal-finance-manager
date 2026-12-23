@@ -70,6 +70,10 @@ finance category map sparkasse "Wohnen" Rent    # also re-categorises earlier im
 - **PayPal:** for Sparkasse PayPal debits the real merchant ("Ihr Einkauf bei Spotify AB")
   becomes the payee.
 - **Encoding:** UTF-8 and Windows-1252 are detected automatically.
+- **Payee names:** lists show a cleaned name: PayPal entities become "PayPal", a trailing
+  "sagt vielen Dank 123456" is dropped and legal forms are shortened ("dm-drogerie markt
+  GmbH + Co. KG" becomes "dm-drogerie markt"). The payee is stored as the bank wrote it:
+  `tx show` displays both, and rules, search and CSV export use the original.
 
 | Profile | Bank / format | Status |
 |---|---|---|

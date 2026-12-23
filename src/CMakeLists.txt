@@ -15,6 +15,7 @@ add_library(finance_core STATIC
     core/iban.cpp
     core/import_profile.cpp
     core/money.cpp
+    core/payee.cpp
     core/rules.cpp
     core/sha256.cpp
     core/statement.cpp

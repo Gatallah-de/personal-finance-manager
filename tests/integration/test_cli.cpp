@@ -137,10 +137,19 @@ TEST_CASE("cli: import, list, map, undo", "[cli][import]") {
 
     r = cli({"import", file, "-v"});
     REQUIRE(r.code == 0);
-    CHECK_THAT(r.out, ContainsSubstring("Spotify AB"));
+    CHECK_THAT(r.out, ContainsSubstring("Spotify "));
+    CHECK_THAT(r.out, !ContainsSubstring("Spotify AB")); // display name
     CHECK_THAT(r.out, ContainsSubstring("new (transfer)"));
     CHECK_THAT(r.out, ContainsSubstring("Wohnen (1)"));
     CHECK_THAT(r.out, ContainsSubstring("Saved as import #1"));
+
+    // Lists show the display name; tx show adds the payee as the bank wrote it.
+    CHECK_THAT(cli({"tx", "list"}).out, ContainsSubstring("REWE MARKT "));
+    CHECK_THAT(cli({"tx", "list"}).out, !ContainsSubstring("GMBH"));
+    const auto shown = cli({"tx", "show", "1"}).out;
+    CHECK_THAT(shown, ContainsSubstring("payee          Spotify\n"));
+    CHECK_THAT(shown, ContainsSubstring("payee (bank)   Spotify AB\n"));
+    CHECK_THAT(cli({"tx", "list", "--format", "csv"}).out, ContainsSubstring("REWE MARKT GMBH"));
 
     r = cli({"import", file});
     CHECK_THAT(r.out, ContainsSubstring("Nothing new to import."));

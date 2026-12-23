@@ -1,6 +1,7 @@
 #include "context.hpp"
 #include "table.hpp"
 #include <finance/app/errors.hpp>
+#include <finance/core/payee.hpp>
 #include <finance/core/text.hpp>
 
 #include <map>
@@ -77,7 +78,8 @@ void print_changes(Context& context, const app::RecategorizeReport& report, bool
         for (const auto& change : report.changes) {
             const auto& t = change.before;
             table.add_row({std::to_string(t.id), core::format_iso_date(t.booking_date),
-                           format_amount(t.amount), core::utf8_truncate(t.payee, 30),
+                           format_amount(t.amount),
+                           core::utf8_truncate(core::display_payee(t.payee), 30),
                            t.category_id ? names.category(t.category_id) : "-",
                            change.category_id ? names.category(change.category_id) : "-"});
         }
@@ -315,7 +317,8 @@ void register_rule_commands(CLI::App& app, Context& context) {
                     category += " (manual)";
                 }
                 table.add_row({std::to_string(t.id), core::format_iso_date(t.booking_date),
-                               format_amount(t.amount), core::utf8_truncate(t.payee, 28),
+                               format_amount(t.amount),
+                               core::utf8_truncate(core::display_payee(t.payee), 28),
                                core::utf8_truncate(t.purpose, 36), category});
             }
             table.print(context.out);
