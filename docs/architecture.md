@@ -116,12 +116,42 @@ settings        (key PRIMARY KEY, value)
 - The display number format (`number_format` setting, default `de`) is applied in the CLI and
   TUI only; CSV output and the database are unaffected.
 
+## Recurring payments
+
+- **Core** (`core/recurring`): frequencies and date stepping (a monthly payment anchored on
+  the 31st falls on the last day of shorter months), payee and amount matching, and
+  `detect_recurring`, a pure function over bookings, unit-tested without a database.
+- **Detection:** group bookings by account, cleaned payee and sign; take the median interval
+  to pick the frequency; require three quarters of the intervals and of the amounts to fit
+  (one skipped month or a single odd amount is tolerated); drop series whose last booking is
+  overdue by more than one and a half periods plus the match window, judged against the latest
+  booking in the database rather than today, so old exports work too.
+- **Linking** (`app::RecurringService`): `transactions.recurring_id` links a booking to its
+  payment. Linking moves `next_due` to the occurrence after the one nearest to the latest
+  booking (a booking a few days early or late pays that occurrence); it never moves
+  backwards. `sync` runs after imports and before recurring commands.
+- **Auto-create** writes ordinary transactions with a marker note. When an imported booking
+  is linked to the same payment within the match window, it replaces the marked entry, so an
+  account that is also imported never shows the payment twice. Manual entries without the
+  note are never replaced.
+- **Atomicity:** `TransactionGuard` nests through savepoints, so `run` can combine
+  `Ledger::add_transaction` (which has its own guard) with linking and the due-date update in
+  one transaction, and a dry run rolls all of it back.
+
+## Releases
+
+`.github/workflows/release.yml` runs on `v*.*.*` tags: it checks that the tag matches the
+CMake project version, builds and tests a static MinGW `finance.exe` and a Linux binary
+(GCC 13 on Ubuntu 22.04 with `FINANCE_PORTABLE`, so it depends only on glibc 2.35+), and
+publishes both with SHA-256 checksums. On pull requests that touch the build it runs without
+publishing.
+
 ## Terminal UI
 
 `src/tui` is split in two:
 
 - **View-models** (`models.hpp`): `TransactionListModel`, `TransactionForm`, `ImportWizard`,
-  `RulesModel` and `ReportsModel` hold all screen state (filters, selection, form fields) and call the app
+  `RulesModel`, `ReportsModel` and `RecurringModel` hold all screen state (filters, selection, form fields) and call the app
   services. They know nothing about FTXUI and are unit-tested directly; service errors become
   a status message instead of an exception.
 - **Components** (`components.hpp`, `app.cpp`): FTXUI widgets bound to the view-model fields.

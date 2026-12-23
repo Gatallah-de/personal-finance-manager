@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1023" height="744" viewBox="0 0 1023 744">
+<rect width="100%" height="100%" rx="8" fill="#1e1f29"/>
+<circle cx="22" cy="20" r="6" fill="#ff5f57"/>
+<circle cx="42" cy="20" r="6" fill="#febc2e"/>
+<circle cx="62" cy="20" r="6" fill="#28c840"/>
+<g font-family="ui-monospace, &#x27;Cascadia Mono&#x27;, &#x27;DejaVu Sans Mono&#x27;, Menlo, Consolas, monospace" font-size="14" xml:space="preserve">
+<rect x="444.4" y="44" width="92.4" height="18" fill="#e6e6e6"/>
+<text x="24.4" y="58" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">finance</text>
+<text x="91.6" y="58" textLength="42.0" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">1.0.0</text>
+<text x="142.0" y="58" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">│</text>
+<text x="158.8" y="58" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">1</text>
+<text x="175.6" y="58" textLength="100.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">Transactions</text>
+<text x="293.2" y="58" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">2</text>
+<text x="310.0" y="58" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">Import</text>
+<text x="377.2" y="58" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">3</text>
+<text x="394.0" y="58" textLength="42.0" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">Rules</text>
+<text x="452.8" y="58" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#1e1f29">4</text>
+<text x="469.6" y="58" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#1e1f29">Reports</text>
+<text x="545.2" y="58" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">5</text>
+<text x="562.0" y="58" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">Recurring</text>
+<text x="881.2" y="58" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">?</text>
+<text x="898.0" y="58" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">help</text>
+<text x="948.4" y="58" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">q</text>
+<text x="965.2" y="58" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">quit</text>
+<text x="16.0" y="76" textLength="991.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">───────────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────</text>
+<text x="24.4" y="94" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">&lt;</text>
+<text x="41.2" y="94" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">December</text>
+<text x="116.8" y="94" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">2026</text>
+<text x="158.8" y="94" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">&gt;</text>
+<text x="192.4" y="94" textLength="42.0" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">(EUR)</text>
+<text x="721.6" y="94" textLength="84.0" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">Left/Right</text>
+<text x="814.0" y="94" textLength="42.0" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">month</text>
+<text x="872.8" y="94" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">b</text>
+<text x="889.6" y="94" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">budget</text>
+<text x="956.8" y="94" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">?</text>
+<text x="973.6" y="94" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">help</text>
+<text x="16.0" y="112" textLength="991.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</text>
+<text x="133.6" y="130" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">this</text>
+<text x="175.6" y="130" textLength="42.0" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">month</text>
+<text x="234.4" y="130" textLength="42.0" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">month</text>
+<text x="284.8" y="130" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">before</text>
+<text x="360.4" y="130" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">Budgets</text>
+<rect x="503.2" y="136" width="134.4" height="14" fill="#e06c75"/>
+<text x="16.0" y="148" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#98c379">Income</text>
+<text x="150.4" y="148" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#98c379">3.200,00</text>
+<text x="268.0" y="148" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#98c379" opacity="0.6">3.200,00</text>
+<text x="360.4" y="148" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">Shopping</text>
+<text x="646.0" y="148" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#e06c75">165</text>
+<text x="679.6" y="148" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e06c75">%</text>
+<text x="721.6" y="148" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">-162,84</text>
+<text x="788.8" y="148" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">left</text>
+<rect x="503.2" y="154" width="134.4" height="14" fill="#e06c75"/>
+<text x="16.0" y="166" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">Spending</text>
+<text x="142.0" y="166" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-2.290,72</text>
+<text x="259.6" y="166" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">-1.991,26</text>
+<text x="360.4" y="166" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">Dining</text>
+<text x="419.2" y="166" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">out</text>
+<text x="646.0" y="166" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#e06c75">107</text>
+<text x="679.6" y="166" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e06c75">%</text>
+<text x="738.4" y="166" textLength="42.0" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">-8,42</text>
+<text x="788.8" y="166" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">left</text>
+<rect x="503.2" y="172" width="126.0" height="14" fill="#e5c07b"/>
+<text x="16.0" y="184" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">Net</text>
+<text x="167.2" y="184" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">909,28</text>
+<text x="268.0" y="184" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold" opacity="0.6">1.208,74</text>
+<text x="360.4" y="184" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">Groceries</text>
+<text x="654.4" y="184" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#e5c07b">95</text>
+<text x="679.6" y="184" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e5c07b">%</text>
+<text x="738.4" y="184" textLength="42.0" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">18,52</text>
+<text x="788.8" y="184" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">left</text>
+<text x="16.0" y="202" textLength="991.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</text>
+<text x="16.0" y="220" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">Spending</text>
+<text x="91.6" y="220" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">by</text>
+<text x="116.8" y="220" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">category</text>
+<rect x="284.8" y="226" width="201.6" height="14" fill="#e06c75"/>
+<text x="16.0" y="238" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">Rent</text>
+<text x="200.8" y="238" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-1.150,00</text>
+<text x="503.2" y="238" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">50</text>
+<text x="528.4" y="238" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">%</text>
+<rect x="284.8" y="244" width="75.6" height="14" fill="#e06c75"/>
+<text x="16.0" y="256" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">Groceries</text>
+<text x="217.6" y="256" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-431,48</text>
+<text x="503.2" y="256" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">18</text>
+<text x="528.4" y="256" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">%</text>
+<rect x="284.8" y="262" width="71.4" height="14" fill="#e06c75"/>
+<text x="16.0" y="274" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">Shopping</text>
+<text x="217.6" y="274" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-412,84</text>
+<text x="503.2" y="274" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">18</text>
+<text x="528.4" y="274" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">%</text>
+<rect x="284.8" y="280" width="21.0" height="14" fill="#e06c75"/>
+<text x="16.0" y="292" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">Dining</text>
+<text x="74.8" y="292" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">out</text>
+<text x="217.6" y="292" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-128,42</text>
+<text x="511.6" y="292" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">5</text>
+<text x="528.4" y="292" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">%</text>
+<rect x="284.8" y="298" width="12.6" height="14" fill="#e06c75"/>
+<text x="16.0" y="310" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">Utilities</text>
+<text x="226.0" y="310" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-85,00</text>
+<text x="511.6" y="310" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">3</text>
+<text x="528.4" y="310" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">%</text>
+<rect x="284.8" y="316" width="8.4" height="14" fill="#e06c75"/>
+<text x="16.0" y="328" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">Transport</text>
+<text x="226.0" y="328" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-58,00</text>
+<text x="511.6" y="328" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">2</text>
+<text x="528.4" y="328" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">%</text>
+<rect x="284.8" y="334" width="4.2" height="14" fill="#e06c75"/>
+<text x="16.0" y="346" textLength="109.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">Subscriptions</text>
+<text x="226.0" y="346" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-24,98</text>
+<text x="511.6" y="346" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">1</text>
+<text x="528.4" y="346" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" opacity="0.6">%</text>
+<text x="16.0" y="364" textLength="991.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</text>
+<text x="16.0" y="382" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">12</text>
+<text x="41.2" y="382" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">months</text>
+<rect x="91.6" y="388" width="168.0" height="14" fill="#98c379"/>
+<rect x="377.2" y="388" width="117.6" height="14" fill="#e06c75"/>
+<text x="16.0" y="400" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">2026-01</text>
+<text x="293.2" y="400" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">3.200,00</text>
+<text x="570.4" y="400" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-2.242,87</text>
+<text x="696.4" y="400" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">957,13</text>
+<rect x="91.6" y="406" width="168.0" height="14" fill="#98c379"/>
+<rect x="377.2" y="406" width="117.6" height="14" fill="#e06c75"/>
+<text x="16.0" y="418" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">2026-02</text>
+<text x="293.2" y="418" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">3.200,00</text>
+<text x="570.4" y="418" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-2.219,08</text>
+<text x="696.4" y="418" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">980,92</text>
+<rect x="91.6" y="424" width="168.0" height="14" fill="#98c379"/>
+<rect x="377.2" y="424" width="126.0" height="14" fill="#e06c75"/>
+<text x="16.0" y="436" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">2026-03</text>
+<text x="293.2" y="436" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">3.200,00</text>
+<text x="570.4" y="436" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-2.412,34</text>
+<text x="696.4" y="436" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">787,66</text>
+<rect x="91.6" y="442" width="168.0" height="14" fill="#98c379"/>
+<rect x="377.2" y="442" width="100.8" height="14" fill="#e06c75"/>
+<text x="16.0" y="454" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">2026-04</text>
+<text x="293.2" y="454" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">3.200,00</text>
+<text x="570.4" y="454" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-1.909,76</text>
+<text x="679.6" y="454" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">1.290,24</text>
+<rect x="91.6" y="460" width="168.0" height="14" fill="#98c379"/>
+<rect x="377.2" y="460" width="113.4" height="14" fill="#e06c75"/>
+<text x="16.0" y="472" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">2026-05</text>
+<text x="293.2" y="472" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">3.200,00</text>
+<text x="570.4" y="472" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-2.201,37</text>
+<text x="696.4" y="472" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">998,63</text>
+<rect x="91.6" y="478" width="168.0" height="14" fill="#98c379"/>
+<rect x="377.2" y="478" width="109.2" height="14" fill="#e06c75"/>
+<text x="16.0" y="490" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">2026-06</text>
+<text x="293.2" y="490" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">3.200,00</text>
+<text x="570.4" y="490" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-2.077,69</text>
+<text x="679.6" y="490" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">1.122,31</text>
+<rect x="91.6" y="496" width="168.0" height="14" fill="#98c379"/>
+<rect x="377.2" y="496" width="96.6" height="14" fill="#e06c75"/>
+<text x="16.0" y="508" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">2026-07</text>
+<text x="293.2" y="508" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">3.200,00</text>
+<text x="570.4" y="508" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-1.844,56</text>
+<text x="679.6" y="508" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">1.355,44</text>
+<rect x="91.6" y="514" width="168.0" height="14" fill="#98c379"/>
+<rect x="377.2" y="514" width="113.4" height="14" fill="#e06c75"/>
+<text x="16.0" y="526" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">2026-08</text>
+<text x="293.2" y="526" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">3.200,00</text>
+<text x="570.4" y="526" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-2.177,22</text>
+<text x="679.6" y="526" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">1.022,78</text>
+<rect x="91.6" y="532" width="168.0" height="14" fill="#98c379"/>
+<rect x="377.2" y="532" width="109.2" height="14" fill="#e06c75"/>
+<text x="16.0" y="544" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">2026-09</text>
+<text x="293.2" y="544" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">3.200,00</text>
+<text x="570.4" y="544" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-2.098,80</text>
+<text x="679.6" y="544" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">1.101,20</text>
+<rect x="91.6" y="550" width="168.0" height="14" fill="#98c379"/>
+<rect x="377.2" y="550" width="109.2" height="14" fill="#e06c75"/>
+<text x="16.0" y="562" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">2026-10</text>
+<text x="293.2" y="562" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">3.200,00</text>
+<text x="570.4" y="562" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-2.079,54</text>
+<text x="679.6" y="562" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">1.120,46</text>
+<rect x="91.6" y="568" width="168.0" height="14" fill="#98c379"/>
+<rect x="377.2" y="568" width="105.0" height="14" fill="#e06c75"/>
+<text x="16.0" y="580" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">2026-11</text>
+<text x="293.2" y="580" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">3.200,00</text>
+<text x="570.4" y="580" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-1.991,26</text>
+<text x="679.6" y="580" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">1.208,74</text>
+<rect x="16.0" y="584" width="58.8" height="18" fill="#e6e6e6"/>
+<rect x="91.6" y="586" width="168.0" height="14" fill="#98c379"/>
+<rect x="377.2" y="586" width="117.6" height="14" fill="#e06c75"/>
+<text x="16.0" y="598" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#1e1f29" font-weight="bold">2026-12</text>
+<text x="293.2" y="598" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">3.200,00</text>
+<text x="570.4" y="598" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">-2.290,72</text>
+<text x="696.4" y="598" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6" font-weight="bold">909,28</text>
+<text x="16.0" y="706" textLength="991.2" lengthAdjust="spacingAndGlyphs" fill="#e6e6e6">──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</text>
+</g></svg>
