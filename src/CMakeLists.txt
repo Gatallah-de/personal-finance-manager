@@ -1,7 +1,7 @@
 # Layering (see docs/architecture.md):
 #   core     pure domain logic, no I/O
 #   storage  SQLite wrapper, migrations, repositories       -> core
-#   app      use cases / services (added in M1)              -> core, storage
+#   app      use cases / services                            -> core, storage
 #   cli, tui front ends                                      -> app (core/storage for now)
 
 include(EmbedMigrations)
@@ -32,6 +32,14 @@ target_include_directories(finance_storage
     PRIVATE storage)
 target_link_libraries(finance_storage PUBLIC finance_core PRIVATE SQLite::SQLite3)
 finance_set_warnings(finance_storage)
+
+add_library(finance_app STATIC
+    app/ledger.cpp
+    app/open.cpp
+    app/paths.cpp)
+target_include_directories(finance_app PUBLIC app/include)
+target_link_libraries(finance_app PUBLIC finance_core finance_storage)
+finance_set_warnings(finance_app)
 
 add_library(finance_tui STATIC tui/app.cpp)
 target_include_directories(finance_tui PUBLIC tui/include)
