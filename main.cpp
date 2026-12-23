@@ -1,4 +1,5 @@
 #include "FinanceManager.h"
+#include <filesystem>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -32,8 +33,18 @@ bool promptNumber(const std::string& prompt, T& out) {
 } // namespace
 
 int main() {
+    const std::string dataFile = "data.txt";
+    const std::string backupFile = "data.txt.bak";
+
     FinanceManager manager;
-    manager.loadFromFile("data.txt");
+    const LoadResult loadResult = manager.loadFromFile(dataFile);
+    if (loadResult == LoadResult::Unreadable) {
+        std::cerr << "Error: " << dataFile << " exists but could not be read. "
+                     "Changes made in this session will NOT be saved.\n";
+    } else if (loadResult == LoadResult::SkippedLines) {
+        std::cerr << "Some lines could not be read. The original file will be kept as "
+                  << backupFile << " when you save.\n";
+    }
 
     while (true) {
         int choice;
@@ -56,7 +67,10 @@ int main() {
             while (gotInput && (gotInput = promptNumber("Amount: ", amount)) && amount <= 0) {
                 std::cout << "Amount must be greater than 0.\n";
             }
-            gotInput = gotInput && promptLine("Date (YYYY-MM-DD): ", date);
+            while (gotInput && (gotInput = promptLine("Date (YYYY-MM-DD): ", date)) &&
+                   (date.empty() || date.find(',') != std::string::npos)) {
+                std::cout << "Please enter a date without commas.\n";
+            }
 
             if (!gotInput) {
                 std::cout << "\nEnd of input, transaction discarded, saving.\n";
@@ -74,6 +88,22 @@ int main() {
         }
     }
 
-    manager.saveToFile("data.txt");
+    if (loadResult == LoadResult::Unreadable) {
+        std::cerr << "Not saving: " << dataFile << " could not be read at startup.\n";
+        return 1;
+    }
+    if (loadResult == LoadResult::SkippedLines) {
+        std::error_code ec;
+        std::filesystem::copy_file(dataFile, backupFile,
+                                   std::filesystem::copy_options::overwrite_existing, ec);
+        if (ec) {
+            std::cerr << "Not saving: could not back up " << dataFile << " (" << ec.message() << ").\n";
+            return 1;
+        }
+    }
+    if (!manager.saveToFile(dataFile)) {
+        std::cerr << "Error: could not write " << dataFile << ".\n";
+        return 1;
+    }
     return 0;
 }
