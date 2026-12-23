@@ -15,7 +15,7 @@ int schema_version(Database& db) {
     return static_cast<int>(statement.column_int64(0));
 }
 
-void migrate(Database& db) {
+void migrate(Database& db, std::optional<int> target_version) {
     const auto migrations = builtin_migrations();
     const int latest = migrations.empty() ? 0 : migrations.back().version;
     const int current = schema_version(db);
@@ -28,6 +28,9 @@ void migrate(Database& db) {
     for (const auto& migration : migrations) {
         if (migration.version <= current) {
             continue;
+        }
+        if (target_version && migration.version > *target_version) {
+            break;
         }
         TransactionGuard transaction(db);
         db.exec(migration.sql);

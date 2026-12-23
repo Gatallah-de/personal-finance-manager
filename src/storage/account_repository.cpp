@@ -53,6 +53,19 @@ std::optional<core::Account> AccountRepository::find_by_name(std::string_view na
     return read_account(statement);
 }
 
+std::optional<core::Account> AccountRepository::find_by_iban(std::string_view iban) {
+    if (iban.empty()) {
+        return std::nullopt;
+    }
+    auto statement =
+        db_.prepare("SELECT " + std::string(kColumns) + " FROM accounts WHERE iban = ?");
+    statement.bind(1, iban);
+    if (!statement.step()) {
+        return std::nullopt;
+    }
+    return read_account(statement);
+}
+
 std::vector<AccountStats> AccountRepository::stats() {
     auto statement = db_.prepare(R"sql(
         SELECT a.id, COUNT(t.id), COALESCE(SUM(t.amount_cents), 0)

@@ -28,7 +28,9 @@ add_library(finance_storage STATIC
     storage/account_repository.cpp
     storage/category_repository.cpp
     storage/database.cpp
+    storage/import_repository.cpp
     storage/migrations.cpp
+    storage/settings_repository.cpp
     storage/sqlite_info.cpp
     storage/transaction_repository.cpp
     ${CMAKE_CURRENT_BINARY_DIR}/generated/migrations_embedded.cpp)

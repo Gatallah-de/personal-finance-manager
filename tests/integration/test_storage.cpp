@@ -52,6 +52,46 @@ TEST_CASE("migrate brings a new database to the latest version and is idempotent
     CHECK(storage::schema_version(db) == latest);
 }
 
+TEST_CASE("migration 0003 rebuilds transactions without losing data", "[storage][migrations]") {
+    auto db = storage::Database::open_in_memory();
+    storage::migrate(db, 2);
+    REQUIRE(storage::schema_version(db) == 2);
+    db.exec("INSERT INTO accounts (id, name) VALUES (1, 'Giro');"
+            "INSERT INTO transactions (id, account_id, booking_date, amount_cents, payee, notes, "
+            "category_id, category_source, created_at, updated_at) VALUES "
+            "(7, 1, '2026-06-03', -1250, 'REWE', 'weekly shop', "
+            "(SELECT id FROM categories WHERE name = 'Groceries'), 'manual', "
+            "'2026-06-03T10:00:00Z', '2026-06-04T10:00:00Z');");
+
+    storage::migrate(db);
+    storage::TransactionRepository repo(db);
+    const auto t = repo.find(7);
+    REQUIRE(t.has_value());
+    CHECK(t->payee == "REWE");
+    CHECK(t->notes == "weekly shop");
+    CHECK(t->amount == Money::from_cents(-1250));
+    CHECK(t->category_source == core::CategorySource::Manual);
+    CHECK(t->bank_category.empty());
+
+    // Indexes, triggers and full-text search work on the rebuilt table.
+    storage::TransactionFilter search;
+    search.search = "weekly";
+    CHECK(repo.query(search).size() == 1);
+    storage::CategoryRepository(db).remove(*t->category_id);
+    CHECK(repo.find(7)->category_source == core::CategorySource::None);
+    auto check = db.prepare("PRAGMA foreign_key_check");
+    CHECK_FALSE(check.step());
+    auto integrity = db.prepare("PRAGMA integrity_check");
+    REQUIRE(integrity.step());
+    CHECK(integrity.column_text(0) == "ok");
+
+    // The new 'import' source is accepted.
+    auto imported = *repo.find(7);
+    imported.category_id = storage::CategoryRepository(db).find_by_name("Other")->id;
+    imported.category_source = core::CategorySource::Import;
+    CHECK_NOTHROW(repo.update(imported));
+}
+
 TEST_CASE("migrate refuses a database from a newer program version", "[storage][migrations]") {
     auto db = storage::Database::open_in_memory();
     db.exec("PRAGMA user_version = 9999");

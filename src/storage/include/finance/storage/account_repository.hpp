@@ -27,6 +27,8 @@ public:
     [[nodiscard]] std::optional<core::Account> find(core::Id id);
     /// Case-insensitive lookup.
     [[nodiscard]] std::optional<core::Account> find_by_name(std::string_view name);
+    /// Lookup by normalised IBAN.
+    [[nodiscard]] std::optional<core::Account> find_by_iban(std::string_view iban);
 
     /// Transaction count and balance per account (accounts without transactions included).
     [[nodiscard]] std::vector<AccountStats> stats();
