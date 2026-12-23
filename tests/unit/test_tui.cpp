@@ -150,7 +150,7 @@ TEST_CASE("tui: transaction form adds and edits", "[tui]") {
     REQUIRE(form.start_edit(*id));
     CHECK(form.editing());
     CHECK(form.payee == "Kiosk");
-    CHECK(form.amount == "-4.50");
+    CHECK(form.amount == "-4,50"); // German by default
     CHECK(form.category_choices()[static_cast<std::size_t>(form.category_index)] == "Groceries");
     form.payee = "Kiosk am Eck";
     form.category_index = 0; // back to automatic
@@ -296,6 +296,81 @@ TEST_CASE("tui: empty database and list navigation", "[tui]") {
     CHECK_THAT(screen, ContainsSubstring("2026-12-01") || ContainsSubstring("2026-12-05"));
 }
 
+TEST_CASE("tui: reports model and budgets", "[tui][reports]") {
+    Fixture f;
+    f.import_december();
+    tui::ReportsModel model(f.db);
+    model.set_month(std::chrono::year{2026} / std::chrono::December);
+    CHECK(model.month_title() == "December 2026");
+    REQUIRE(model.overview());
+    CHECK_FALSE(model.overview()->expenses.empty());
+    CHECK(model.trend().size() == 12);
+    CHECK(model.trend().back().month == model.month());
+    CHECK(model.amount(core::Money::from_cents(-123456)) == "-1.234,56"); // German default
+
+    // The budget dialog preselects the largest spending category without a budget.
+    model.start_budget();
+    const auto& categories = model.expense_categories();
+    REQUIRE_FALSE(categories.empty());
+    const std::string suggested = categories[static_cast<std::size_t>(model.budget_category_index)];
+    // "Uncategorised" is not a category, so the first real one is suggested.
+    const auto& expenses = model.overview()->expenses;
+    const auto first_real = std::find_if(expenses.begin(), expenses.end(),
+                                         [](const auto& c) { return c.category_id.has_value(); });
+    REQUIRE(first_real != expenses.end());
+    CHECK(suggested == first_real->name);
+
+    model.budget_amount = "abc";
+    CHECK_FALSE(model.save_budget());
+    CHECK(model.status.error);
+    model.budget_amount = "10";
+    CHECK(model.save_budget());
+    REQUIRE(model.overview()->budgets.size() == 1);
+    CHECK(model.overview()->budgets[0].category == suggested);
+
+    model.start_budget(); // now suggests another category
+    CHECK(categories[static_cast<std::size_t>(model.budget_category_index)] != suggested);
+    model.budget_category_index = index_of(categories, suggested);
+    CHECK(model.remove_budget());
+    CHECK(model.overview()->budgets.empty());
+
+    model.previous_month();
+    CHECK(model.month_title() == "November 2026");
+    CHECK(model.overview()->expenses.empty());
+    model.next_month();
+    model.next_month();
+    CHECK(model.month_title() == "January 2027");
+}
+
+TEST_CASE("tui: reports tab keys", "[tui][reports]") {
+    using ftxui::Event;
+    Fixture f;
+    f.import_december();
+    auto ui = tui::make_app(f.db, [] {});
+    ui->OnEvent(Event::Character('4'));
+    auto screen = render(ui);
+    CHECK_THAT(screen, ContainsSubstring("4 Reports"));
+    CHECK_THAT(screen, ContainsSubstring("Spending by category"));
+    CHECK_THAT(screen, ContainsSubstring("12 months"));
+    CHECK_THAT(screen, ContainsSubstring("No budgets"));
+
+    const auto month = [] {
+        const auto today = core::today();
+        return app::Month(today.year() / today.month());
+    };
+    const auto before = month() - std::chrono::months{1};
+    ui->OnEvent(Event::ArrowLeft);
+    CHECK_THAT(render(ui), ContainsSubstring(app::format_month(before)));
+
+    ui->OnEvent(Event::Character('b'));
+    CHECK_THAT(render(ui), ContainsSubstring("Budget from"));
+    ui->OnEvent(Event::Escape);
+    CHECK_THAT(render(ui), !ContainsSubstring("Budget from"));
+    ui->OnEvent(Event::F4);
+    ui->OnEvent(Event::F1);
+    CHECK_THAT(render(ui), ContainsSubstring("9 transaction(s)"));
+}
+
 // Hidden (run with: finance_tests "[.screens]" -s): prints the screens for a visual check.
 TEST_CASE("tui: print screens", "[.screens]") {
     using ftxui::Event;
@@ -320,4 +395,8 @@ TEST_CASE("tui: print screens", "[.screens]") {
     ui->OnEvent(Event::F3);
     ui->OnEvent(Event::Character('n'));
     show("new rule");
+    ui->OnEvent(Event::Escape);
+    ui->OnEvent(Event::F4);
+    // Shows the current month; the fixture data is from December 2026.
+    show("reports");
 }

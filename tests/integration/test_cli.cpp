@@ -56,7 +56,7 @@ TEST_CASE("cli: end-to-end account and transaction workflow", "[cli]") {
     r = cli(
         {"tx", "add", "-e", "12,50", "-p", "REWE Markt", "-c", "Groceries", "-d", "2026-06-03"});
     REQUIRE(r.code == 0);
-    CHECK_THAT(r.out, ContainsSubstring("#1  2026-06-03  -12.50 EUR  REWE Markt  [Groceries]"));
+    CHECK_THAT(r.out, ContainsSubstring("#1  2026-06-03  -12,50 EUR  REWE Markt  [Groceries]"));
 
     r = cli({"tx", "add", "--amount", "-8.99", "-p",
              "B\xC3\xA4"
@@ -68,10 +68,10 @@ TEST_CASE("cli: end-to-end account and transaction workflow", "[cli]") {
 
     r = cli({"tx", "list"});
     REQUIRE(r.code == 0);
-    CHECK_THAT(r.out, ContainsSubstring("3 transaction(s), total 2478.51 EUR"));
+    CHECK_THAT(r.out, ContainsSubstring("3 transaction(s), total 2.478,51 EUR"));
 
     r = cli({"tx", "search", "backerei"});
-    CHECK_THAT(r.out, ContainsSubstring("1 transaction(s), total -8.99 EUR"));
+    CHECK_THAT(r.out, ContainsSubstring("1 transaction(s), total -8,99 EUR"));
 
     r = cli({"tx", "list", "--uncategorized", "-f", "csv"});
     REQUIRE(r.code == 0);
@@ -87,7 +87,16 @@ TEST_CASE("cli: end-to-end account and transaction workflow", "[cli]") {
     CHECK_THAT(r.out, ContainsSubstring("Sunday"));
 
     r = cli({"account", "list"});
-    CHECK_THAT(r.out, ContainsSubstring("2478.51"));
+    CHECK_THAT(r.out, ContainsSubstring("2.478,51")); // German by default
+
+    REQUIRE(cli({"config", "set", "number-format", "en"}).code == 0);
+    CHECK_THAT(cli({"account", "list"}).out, ContainsSubstring("2,478.51"));
+    REQUIRE(cli({"config", "set", "number-format", "plain"}).code == 0);
+    CHECK_THAT(cli({"account", "list"}).out, ContainsSubstring("2478.51"));
+    CHECK(cli({"config", "set", "number-format", "fr"}).code == 1);
+    REQUIRE(cli({"config", "unset", "number-format"}).code == 0);
+    // CSV is machine-readable whatever the display format.
+    CHECK_THAT(cli({"tx", "list", "--format", "csv"}).out, ContainsSubstring(",-12.50,"));
 
     r = cli({"tx", "delete", "1"});
     CHECK(r.code == 0);
@@ -206,7 +215,7 @@ TEST_CASE("cli: rules", "[cli][rules]") {
     CHECK_THAT(r.out, ContainsSubstring("Hausverwaltung Muster"));
 
     r = cli({"rule", "add", "rewe", "Shopping", "--max=-10", "--dry-run"});
-    CHECK_THAT(r.out, ContainsSubstring("amount <= -10.00"));
+    CHECK_THAT(r.out, ContainsSubstring("amount <= -10,00"));
     CHECK_THAT(r.out, ContainsSubstring("Dry run"));
 
     r = cli({"rule", "list"});
@@ -226,6 +235,55 @@ TEST_CASE("cli: rules", "[cli][rules]") {
     CHECK_THAT(cli({"tx", "show", "7"}).out, ContainsSubstring("Rent (manual)"));
     REQUIRE(cli({"tx", "edit", "7", "--auto"}).code == 0);
     CHECK_THAT(cli({"tx", "show", "7"}).out, ContainsSubstring("category       \n"));
+}
+
+TEST_CASE("cli: budgets and reports", "[cli][reports]") {
+    Cli cli;
+    REQUIRE(cli({"account", "add", "Girokonto", "--iban", "DE89370400440532013000"}).code == 0);
+    REQUIRE(cli({"config", "set", "own-names", "Max Mustermann"}).code == 0);
+    REQUIRE(cli({"budget", "set", "Groceries", "30", "--from", "2026-12"}).code == 0);
+    CHECK(cli({"budget", "set", "Salary", "30"}).code == 1);
+    CHECK(cli({"budget", "set", "Groceries", "30", "--from", "12/2026"}).code == 1);
+
+    // Imports warn about budgets at 80 % or more.
+    auto r =
+        cli({"import",
+             finance::app::path_to_utf8(finance::test::fixture_path("sparkasse_2026-12.csv"))});
+    REQUIRE(r.code == 0);
+    CHECK_THAT(r.out, ContainsSubstring("Budget warning: Groceries 99 % used in 2026-12"));
+
+    r = cli({"tx", "add", "--expense", "5", "-p", "Kiosk", "-c", "Groceries", "-d", "2026-12-20"});
+    CHECK_THAT(r.out, ContainsSubstring("Budget exceeded: Groceries"));
+    r = cli(
+        {"tx", "add", "--expense", "5", "-p", "Kino", "-c", "Entertainment", "-d", "2026-12-20"});
+    CHECK_THAT(r.out, !ContainsSubstring("Budget")); // only the category just booked
+
+    r = cli({"report", "--month", "2026-12"});
+    REQUIRE(r.code == 0);
+    CHECK_THAT(r.out, ContainsSubstring("December 2026 (EUR)"));
+    CHECK_THAT(r.out, ContainsSubstring("Income     1.250,00"));
+    CHECK_THAT(r.out, ContainsSubstring("Spending by category"));
+    CHECK_THAT(r.out, ContainsSubstring("Transfers between own accounts"));
+    CHECK_THAT(r.out, ContainsSubstring("EXCEEDED"));
+
+    r = cli({"report", "-m", "2026-12", "--format", "csv"});
+    CHECK_THAT(r.out, StartsWith("type,category,amount,count,share_percent,previous_month\n"));
+    CHECK_THAT(r.out, ContainsSubstring("total,income,1250.00,,,0.00"));
+
+    r = cli({"report", "top", "-m", "2026-12", "--limit", "1"});
+    CHECK_THAT(r.out, ContainsSubstring("1  Uncategorised  -1.239,51"));
+    CHECK_THAT(cli({"report", "top", "--year", "2026", "-f", "csv"}).out,
+               StartsWith("category,amount,share_percent,count\n"));
+
+    r = cli({"report", "trend", "--to", "2026-12", "-n", "3", "-f", "csv"});
+    CHECK(r.out == "month,income,spending,net\n2026-10,0.00,0.00,0.00\n"
+                   "2026-11,0.00,0.00,0.00\n2026-12,1250.00,-1289.30,-39.30\n");
+    CHECK(cli({"report", "--month", "2026-13"}).code == 1);
+
+    CHECK_THAT(cli({"budget", "list", "-m", "2026-12"}).out, ContainsSubstring("Groceries"));
+    CHECK_THAT(cli({"budget", "list", "--all"}).out, ContainsSubstring("2026-12"));
+    REQUIRE(cli({"budget", "rm", "Groceries"}).code == 0);
+    CHECK_THAT(cli({"budget", "list", "-m", "2026-12"}).out, ContainsSubstring("No budgets"));
 }
 
 TEST_CASE("cli: custom import profile", "[cli][import]") {

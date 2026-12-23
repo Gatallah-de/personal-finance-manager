@@ -13,6 +13,7 @@ add_executable(finance_tests
     integration/test_cli.cpp
     integration/test_importer.cpp
     integration/test_ledger.cpp
+    integration/test_reports.cpp
     integration/test_rules_service.cpp
     integration/test_storage.cpp)
 target_link_libraries(finance_tests PRIVATE

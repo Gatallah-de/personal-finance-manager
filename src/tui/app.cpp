@@ -170,12 +170,13 @@ ComponentDecorator closes_on_escape(bool* shown) {
 
 struct State {
     State(storage::Database& db, std::function<void()> quit_action)
-        : tx(db), form(db), wizard(db), rules(db), quit(std::move(quit_action)) {}
+        : tx(db), form(db), wizard(db), rules(db), reports(db), quit(std::move(quit_action)) {}
 
     TransactionListModel tx;
     TransactionForm form;
     ImportWizard wizard;
     RulesModel rules;
+    ReportsModel reports;
     std::function<void()> quit;
 
     int tab = 0;
@@ -196,14 +197,19 @@ struct State {
     bool show_rule_form = false;
     bool show_rule_delete = false;
 
+    // Reports
+    bool show_budget = false;
+
     void switch_tab(int index) {
         tab = index;
         if (index == 0) {
             tx.reload();
         } else if (index == 1) {
             wizard.reload_choices();
-        } else {
+        } else if (index == 2) {
             rules.reload();
+        } else {
+            reports.reload();
         }
     }
 
@@ -218,7 +224,16 @@ struct State {
     }
 
     [[nodiscard]] const Status& current_status() const {
-        return tab == 0 ? tx.status : tab == 1 ? wizard.status : rules.status;
+        switch (tab) {
+        case 0:
+            return tx.status;
+        case 1:
+            return wizard.status;
+        case 2:
+            return rules.status;
+        default:
+            return reports.status;
+        }
     }
 
     /// Keys shared by the lists (never by inputs, so typing is not affected).
@@ -231,7 +246,7 @@ struct State {
             show_help = true;
             return true;
         }
-        for (int i = 0; i < 3; ++i) {
+        for (int i = 0; i < 4; ++i) {
             if (event == Event::Character(static_cast<char>('1' + i))) {
                 switch_tab(i);
                 return true;
@@ -525,9 +540,10 @@ Component import_tab(const std::shared_ptr<State>& s) {
                     outcome = "zero";
                     break;
                 }
-                auto line = text(core::format_iso_date(r.row.booking_date) + "  " +
-                                 core::utf8_truncate(core::format_money(r.row.amount), 12) + "  " +
-                                 core::utf8_truncate(r.payee, 30) + "  " + outcome);
+                auto line = text(
+                    core::format_iso_date(r.row.booking_date) + "  " +
+                    core::utf8_truncate(core::format_money(r.row.amount, s->wizard.numbers()), 12) +
+                    "  " + core::utf8_truncate(r.payee, 30) + "  " + outcome);
                 if (r.outcome != app::RowOutcome::Imported) {
                     line |= dim;
                 }
@@ -691,6 +707,168 @@ Component rules_tab(const std::shared_ptr<State>& s) {
     return tab;
 }
 
+// --- Reports tab ----------------------------------------------------------------------------
+
+Component budget_dialog(const std::shared_ptr<State>& s) {
+    auto save = [s] {
+        if (s->reports.save_budget()) {
+            s->show_budget = false;
+        }
+    };
+    auto category = Dropdown(&s->reports.expense_categories(), &s->reports.budget_category_index);
+    auto amount = Input(&s->reports.budget_amount, line_input("per month, e.g. 400", {}, save));
+    auto buttons = Container::Horizontal({
+        button("Save", save),
+        button("Remove budget",
+               [s] {
+                   s->reports.remove_budget();
+                   s->show_budget = false;
+               }),
+        button("Cancel", [s] { s->show_budget = false; }),
+    });
+    auto form = Container::Vertical({category, amount, buttons});
+    return Renderer(form,
+                    [s, category, amount, buttons] {
+                        return dialog("Budget from " + s->reports.month_title(),
+                                      vbox({
+                                          labelled("Category", category->Render()),
+                                          labelled("Per month", amount->Render()),
+                                          separator(),
+                                          buttons->Render(),
+                                          status_line(s->reports.status),
+                                      }));
+                    }) |
+           closes_on_escape(&s->show_budget);
+}
+
+/// A bar of `width` cells for value/max.
+Element bar_element(std::int64_t value, std::int64_t max, int width, Color colour) {
+    const float ratio =
+        max <= 0 || value <= 0 ? 0.0F : static_cast<float>(value) / static_cast<float>(max);
+    return gauge(std::min(ratio, 1.0F)) | color(colour) | size(WIDTH, EQUAL, width);
+}
+
+std::int64_t magnitude(core::Money m) {
+    return m.is_negative() ? -m.cents() : m.cents();
+}
+
+Element reports_view(const State& state) {
+    const auto& model = state.reports;
+    const auto right = [](std::string value, int width) {
+        return text(std::move(value)) | align_right | size(WIDTH, EQUAL, width);
+    };
+    const auto& maybe = model.overview();
+    if (!maybe) {
+        return text("No report available.") | dim;
+    }
+    const auto& o = *maybe;
+
+    // Summary
+    const auto summary_row = [&](const char* label, core::Money now, core::Money before) {
+        return hbox({text(label) | size(WIDTH, EQUAL, 10), right(model.amount(now), 14),
+                     right(model.amount(before), 14) | dim});
+    };
+    Elements summary = {
+        hbox({text("") | size(WIDTH, EQUAL, 10), right("this month", 14),
+              right("month before", 14) | dim}),
+        summary_row("Income", o.summary.income, o.previous.income) | color(Color::Green),
+        summary_row("Spending", o.summary.expenses, o.previous.expenses),
+        summary_row("Net", o.summary.net(), o.previous.net()) | bold,
+    };
+    if (o.uncategorized > 0) {
+        summary.push_back(text(std::to_string(o.uncategorized) + " uncategorised transaction(s)") |
+                          color(Color::Yellow));
+    }
+
+    // Spending by category
+    Elements spending = {text("Spending by category") | bold};
+    std::int64_t max = 0;
+    for (const auto& c : o.expenses) {
+        max = std::max(max, magnitude(c.total));
+    }
+    for (std::size_t i = 0; i < o.expenses.size() && i < 10; ++i) {
+        const auto& c = o.expenses[i];
+        spending.push_back(hbox({text(core::utf8_truncate(c.name, 18)) | size(WIDTH, EQUAL, 19),
+                                 right(model.amount(c.total), 12), text(" "),
+                                 bar_element(magnitude(c.total), max, 24, Color::Red),
+                                 right(std::to_string(c.share) + " %", 6) | dim}));
+    }
+    if (o.expenses.empty()) {
+        spending.push_back(text("No spending this month.") | dim);
+    }
+
+    // Budgets
+    Elements budgets = {text("Budgets") | bold};
+    for (const auto& b : o.budgets) {
+        const Color colour = b.level == app::BudgetLevel::Exceeded  ? Color::Red
+                             : b.level == app::BudgetLevel::Warning ? Color::Yellow
+                                                                    : Color::Green;
+        budgets.push_back(hbox({text(core::utf8_truncate(b.category, 16)) | size(WIDTH, EQUAL, 17),
+                                bar_element(b.spent.cents(), b.budget.cents(), 16, colour),
+                                right(std::to_string(b.percent) + " %", 6) | color(colour),
+                                right(model.amount(b.remaining()) + " left", 16) | dim}));
+    }
+    if (o.budgets.empty()) {
+        budgets.push_back(text("No budgets. Press b to set one.") | dim);
+    }
+
+    // Trend
+    std::int64_t trend_max = 0;
+    for (const auto& m : model.trend()) {
+        trend_max =
+            std::max({trend_max, magnitude(m.summary.income), magnitude(m.summary.expenses)});
+    }
+    Elements trend = {text("12 months") | bold};
+    for (const auto& m : model.trend()) {
+        auto row = hbox({text(app::format_month(m.month)) | size(WIDTH, EQUAL, 9),
+                         bar_element(magnitude(m.summary.income), trend_max, 20, Color::Green),
+                         right(model.amount(m.summary.income), 12), text("  "),
+                         bar_element(magnitude(m.summary.expenses), trend_max, 20, Color::Red),
+                         right(model.amount(m.summary.expenses), 12),
+                         right(model.amount(m.summary.net()), 12) | bold});
+        trend.push_back(m.month == o.month ? row | inverted : row);
+    }
+
+    return vbox({
+        hbox({text(" < ") | dim, text(model.month_title()) | bold, text(" > ") | dim,
+              text("  (" + o.currency + ")") | dim, filler(),
+              text("Left/Right month  b budget  ? help") | dim}),
+        separator(),
+        hbox({vbox(std::move(summary)), text("   "), vbox(std::move(budgets)) | flex}),
+        separator(),
+        vbox(std::move(spending)),
+        separator(),
+        vbox(std::move(trend)),
+        filler(),
+    });
+}
+
+Component reports_tab(const std::shared_ptr<State>& s) {
+    auto view = Renderer([s](bool /*focused*/) { return reports_view(*s); });
+    view |= CatchEvent([s](const Event& event) {
+        if (event == Event::ArrowLeft || event == Event::Character('[')) {
+            s->reports.previous_month();
+            return true;
+        }
+        if (event == Event::ArrowRight || event == Event::Character(']')) {
+            s->reports.next_month();
+            return true;
+        }
+        if (event == Event::Character('b')) {
+            s->reports.start_budget();
+            s->show_budget = true;
+            return true;
+        }
+        if (event == Event::Character('r')) {
+            s->reports.reload();
+            return true;
+        }
+        return s->global_key(event);
+    });
+    view |= Modal(budget_dialog(s), &s->show_budget);
+    return view;
+}
+
 // --- Help and frame -------------------------------------------------------------------------
 
 Component help_dialog(const std::shared_ptr<State>& s) {
@@ -700,7 +878,9 @@ Component help_dialog(const std::shared_ptr<State>& s) {
                         return dialog(
                             "Keys",
                             vbox({
-                                text("1 2 3 / F1 F2 F3   switch tab"),
+                                text("1-4 / F1-F4        switch tab"),
+                                text("Left/Right or [ ]  previous/next month (reports)"),
+                                text("b                  set a budget (reports)"),
                                 text("Arrows, PgUp/PgDn  move;  Tab  next field"),
                                 text("Enter / e          edit the selected entry"),
                                 text("n                  new transaction / rule"),
@@ -724,10 +904,11 @@ Component make_app(storage::Database& db, std::function<void()> quit) {
     auto s = std::make_shared<State>(db, std::move(quit));
     s->tx.reload();
 
-    auto tabs = Container::Tab({transactions_tab(s), import_tab(s), rules_tab(s)}, &s->tab);
+    auto tabs =
+        Container::Tab({transactions_tab(s), import_tab(s), rules_tab(s), reports_tab(s)}, &s->tab);
     tabs |= CatchEvent([s](const Event& event) {
-        const Event keys[] = {Event::F1, Event::F2, Event::F3};
-        for (int i = 0; i < 3; ++i) {
+        const Event keys[] = {Event::F1, Event::F2, Event::F3, Event::F4};
+        for (int i = 0; i < 4; ++i) {
             if (event == keys[i]) {
                 s->switch_tab(i);
                 return true;
@@ -737,10 +918,10 @@ Component make_app(storage::Database& db, std::function<void()> quit) {
     });
 
     auto root = Renderer(tabs, [s, tabs] {
-        const char* titles[] = {" 1 Transactions ", " 2 Import ", " 3 Rules "};
+        const char* titles[] = {" 1 Transactions ", " 2 Import ", " 3 Rules ", " 4 Reports "};
         Elements header = {text(" finance " + std::string(core::version()) + " ") | bold,
                            separator()};
-        for (int i = 0; i < 3; ++i) {
+        for (int i = 0; i < 4; ++i) {
             header.push_back(i == s->tab ? text(titles[i]) | inverted : text(titles[i]));
         }
         header.push_back(filler());

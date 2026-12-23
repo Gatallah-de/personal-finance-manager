@@ -1,3 +1,4 @@
+#include <finance/app/config.hpp>
 #include <finance/app/errors.hpp>
 #include <finance/app/paths.hpp>
 #include <finance/core/money.hpp>
@@ -43,8 +44,8 @@ std::string fit(std::string_view text, std::size_t width, bool right = false) {
     return right ? padding + value : value + padding;
 }
 
-std::string amount_text(core::Money amount) {
-    return core::format_money(amount);
+std::string amount_text(core::Money amount, core::NumberFormat numbers) {
+    return core::format_money(amount, numbers);
 }
 
 std::optional<core::Money> optional_amount(const std::string& text, const char* what,
@@ -110,6 +111,7 @@ void TransactionListModel::load_choices() {
 
 void TransactionListModel::reload() {
     const auto previous = selected_id();
+    numbers_ = app::Config(db_).number_format();
     load_choices();
 
     app::TransactionQuery query;
@@ -154,7 +156,7 @@ void TransactionListModel::reload() {
         row.id = t.id;
         row.date = core::format_iso_date(t.booking_date);
         row.account = accounts[t.account_id].name;
-        row.amount = amount_text(t.amount);
+        row.amount = amount_text(t.amount, numbers_);
         row.negative = t.amount.is_negative();
         row.payee = core::display_payee(t.payee);
         row.purpose = core::normalize_spaces(t.purpose);
@@ -170,7 +172,7 @@ void TransactionListModel::reload() {
 
     summary_ = std::to_string(rows_.size()) + " transaction(s)";
     for (const auto& [currency, total] : totals) {
-        summary_ += ", " + amount_text(total) + " " + currency;
+        summary_ += ", " + amount_text(total, numbers_) + " " + currency;
     }
 
     selected = 0;
@@ -279,13 +281,14 @@ void TransactionForm::start_new() {
 
 bool TransactionForm::start_edit(core::Id id) {
     load_choices();
+    numbers_ = app::Config(db_).number_format();
     core::Transaction t;
     if (!guarded(status, [&] { t = ledger_.transaction(id); })) {
         return false;
     }
     editing_ = id;
     date = core::format_iso_date(t.booking_date);
-    amount = amount_text(t.amount);
+    amount = amount_text(t.amount, numbers_);
     payee = t.payee;
     purpose = t.purpose;
     notes = t.notes;
@@ -369,6 +372,7 @@ ImportWizard::ImportWizard(storage::Database& db) : db_(db), importer_(db) {
 }
 
 void ImportWizard::reload_choices() {
+    numbers_ = app::Config(db_).number_format();
     profiles_ = {"Detect from the file"};
     profile_names_.clear();
     for (const auto& p : importer_.profiles()) {
@@ -493,6 +497,7 @@ const std::vector<std::string>& RulesModel::match_choices() {
 }
 
 void RulesModel::reload() {
+    numbers_ = app::Config(db_).number_format();
     categories_.clear();
     std::map<core::Id, std::string> names;
     for (const auto& c : ledger_.categories()) {
@@ -508,10 +513,11 @@ void RulesModel::reload() {
     for (const auto& r : rules_) {
         std::string amount;
         if (r.min_amount) {
-            amount += ">= " + amount_text(*r.min_amount);
+            amount += ">= " + amount_text(*r.min_amount, numbers_);
         }
         if (r.max_amount) {
-            amount += (amount.empty() ? "" : " ") + std::string("<= ") + amount_text(*r.max_amount);
+            amount += (amount.empty() ? "" : " ") + std::string("<= ") +
+                      amount_text(*r.max_amount, numbers_);
         }
         const auto used = usage.find(r.id);
         lines_.push_back(
@@ -554,8 +560,8 @@ bool RulesModel::start_edit() {
     }
     field_index = static_cast<int>(r.field);
     match_index = static_cast<int>(r.match);
-    min_amount = r.min_amount ? amount_text(*r.min_amount) : "";
-    max_amount = r.max_amount ? amount_text(*r.max_amount) : "";
+    min_amount = r.min_amount ? amount_text(*r.min_amount, numbers_) : "";
+    max_amount = r.max_amount ? amount_text(*r.max_amount, numbers_) : "";
     priority = std::to_string(r.priority);
     status = {};
     return true;
@@ -673,6 +679,116 @@ bool RulesModel::toggle_selected() {
               std::to_string(result->applied.changes.size()) + " transaction(s) re-categorised");
     reload();
     return true;
+}
+
+} // namespace finance::tui
+
+// --- ReportsModel ---------------------------------------------------------------------------
+
+namespace finance::tui {
+
+ReportsModel::ReportsModel(storage::Database& db)
+    : db_(db), reports_(db), budgets_(db), month_(app::current_month()) {}
+
+void ReportsModel::reload() {
+    numbers_ = app::Config(db_).number_format();
+    expense_categories_.clear();
+    for (const auto& c : app::Ledger(db_).categories()) {
+        if (c.kind == core::CategoryKind::Expense) {
+            expense_categories_.push_back(c.name);
+        }
+    }
+    std::sort(expense_categories_.begin(), expense_categories_.end(),
+              [](const auto& a, const auto& b) { return core::fold_case(a) < core::fold_case(b); });
+    overview_.reset();
+    trend_.clear();
+    guarded(status, [&] {
+        overview_ = reports_.month_overview(month_);
+        trend_ = reports_.trend(month_, 12);
+    });
+}
+
+void ReportsModel::previous_month() {
+    month_ -= std::chrono::months{1};
+    reload();
+}
+
+void ReportsModel::set_month(app::Month month) {
+    month_ = month;
+    reload();
+}
+
+void ReportsModel::next_month() {
+    month_ += std::chrono::months{1};
+    reload();
+}
+
+std::string ReportsModel::month_title() const {
+    static constexpr const char* kNames[] = {"January",   "February", "March",    "April",
+                                             "May",       "June",     "July",     "August",
+                                             "September", "October",  "November", "December"};
+    return std::string(kNames[static_cast<unsigned>(month_.month()) - 1]) + " " +
+           std::to_string(static_cast<int>(month_.year()));
+}
+
+std::string ReportsModel::amount(core::Money money) const {
+    return core::format_money(money, numbers_);
+}
+
+void ReportsModel::start_budget() {
+    budget_amount.clear();
+    budget_category_index = 0;
+    if (!overview_) {
+        return;
+    }
+    // The largest spending category without a budget is the likeliest candidate.
+    for (const auto& c : overview_->expenses) {
+        const bool budgeted = std::any_of(overview_->budgets.begin(), overview_->budgets.end(),
+                                          [&](const auto& b) { return b.category == c.name; });
+        const auto it = std::find(expense_categories_.begin(), expense_categories_.end(), c.name);
+        if (!budgeted && it != expense_categories_.end()) {
+            budget_category_index = static_cast<int>(it - expense_categories_.begin());
+            return;
+        }
+    }
+}
+
+bool ReportsModel::save_budget() {
+    if (expense_categories_.empty()) {
+        status.fail("there are no expense categories");
+        return false;
+    }
+    const auto value = core::parse_money_lenient(core::trim(budget_amount));
+    if (!value) {
+        status.fail("enter the budget per month, e.g. 400");
+        return false;
+    }
+    const auto& category = expense_categories_[static_cast<std::size_t>(budget_category_index)];
+    if (!guarded(status, [&] { budgets_.set(category, *value, month_); })) {
+        return false;
+    }
+    status.ok("Budget for " + category + ": " + amount(*value) + " per month from " +
+              app::format_month(month_));
+    reload();
+    return true;
+}
+
+bool ReportsModel::remove_budget() {
+    if (expense_categories_.empty()) {
+        return false;
+    }
+    const auto& category = expense_categories_[static_cast<std::size_t>(budget_category_index)];
+    bool removed = false;
+    if (!guarded(status, [&] { removed = budgets_.remove(category); })) {
+        return false;
+    }
+    if (removed) {
+        status.ok("Removed the budget of " + category);
+    } else {
+        status.fail(category + " has no budget");
+    }
+    reload();
+    return removed;
 }
 
 } // namespace finance::tui

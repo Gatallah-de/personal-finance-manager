@@ -99,6 +99,11 @@ void register_add(CLI::App& tx, Context& context) {
         auto& ledger = context.ledger();
         const auto created = ledger.add_transaction(input);
         context.out << "Added " << one_line(created, Names(ledger)) << '\n';
+        if (created.category_id) {
+            print_budget_warnings(context,
+                                  {created.booking_date.year() / created.booking_date.month()},
+                                  created.category_id);
+        }
     });
 }
 
@@ -274,7 +279,7 @@ void print_transactions(Context& context, const ListOptions& o) {
             core::write_csv_row(context.out,
                                 {std::to_string(t.id), core::format_iso_date(t.booking_date),
                                  t.value_date ? core::format_iso_date(*t.value_date) : "",
-                                 names.account(t.account_id), format_amount(t.amount),
+                                 names.account(t.account_id), csv_amount(t.amount),
                                  names.currency(t.account_id), t.payee, t.purpose,
                                  t.counterparty_iban, names.category(t.category_id), t.notes});
         }

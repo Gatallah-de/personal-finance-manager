@@ -32,6 +32,7 @@ add_library(finance_storage STATIC
     storage/database.cpp
     storage/import_repository.cpp
     storage/migrations.cpp
+    storage/report_repository.cpp
     storage/rule_repository.cpp
     storage/settings_repository.cpp
     storage/sqlite_info.cpp
@@ -50,6 +51,7 @@ add_library(finance_app STATIC
     app/ledger.cpp
     app/open.cpp
     app/paths.cpp
+    app/reports.cpp
     app/rules.cpp)
 target_include_directories(finance_app PUBLIC app/include)
 target_link_libraries(finance_app PUBLIC finance_core finance_storage)
@@ -64,6 +66,7 @@ add_library(finance_cli STATIC
     cli/cli.cpp
     cli/commands_accounts.cpp
     cli/commands_import.cpp
+    cli/commands_reports.cpp
     cli/commands_rules.cpp
     cli/commands_transactions.cpp
     cli/table.cpp)

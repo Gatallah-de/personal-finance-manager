@@ -6,7 +6,9 @@
 
 #include <finance/app/importer.hpp>
 #include <finance/app/ledger.hpp>
+#include <finance/app/reports.hpp>
 #include <finance/app/rules.hpp>
+#include <finance/core/money.hpp>
 #include <finance/core/types.hpp>
 #include <finance/storage/database.hpp>
 
@@ -87,6 +89,7 @@ private:
     std::vector<std::string> category_filter_choices_;
     std::vector<std::string> categories_;
     std::string summary_;
+    core::NumberFormat numbers_ = core::kGermanNumbers;
 };
 
 /// The add/edit dialog.
@@ -125,6 +128,7 @@ private:
     storage::Database& db_;
     app::Ledger ledger_;
     std::optional<core::Id> editing_;
+    core::NumberFormat numbers_ = core::kGermanNumbers;
     std::vector<std::string> accounts_;
     std::vector<std::string> categories_;
 };
@@ -164,6 +168,7 @@ public:
     }
     /// Summary lines of report() for display.
     [[nodiscard]] std::vector<std::string> report_lines() const;
+    [[nodiscard]] core::NumberFormat numbers() const noexcept { return numbers_; }
 
     Status status;
 
@@ -177,6 +182,7 @@ private:
     std::vector<std::string> profiles_;
     std::vector<std::string> profile_names_; // parallel to profiles_ (without "detect")
     std::vector<std::string> accounts_;
+    core::NumberFormat numbers_ = core::kGermanNumbers;
 };
 
 // --- Rules ----------------------------------------------------------------------------------
@@ -228,6 +234,50 @@ private:
     std::vector<std::string> lines_;
     std::vector<std::string> categories_;
     std::optional<core::Id> editing_;
+    core::NumberFormat numbers_ = core::kGermanNumbers;
+};
+
+// --- Reports --------------------------------------------------------------------------------
+
+class ReportsModel {
+public:
+    explicit ReportsModel(storage::Database& db);
+
+    void reload();
+    void previous_month();
+    void next_month();
+    void set_month(app::Month month);
+    [[nodiscard]] app::Month month() const noexcept { return month_; }
+    [[nodiscard]] std::string month_title() const; // "December 2026"
+
+    /// Empty if the report could not be built (status says why).
+    [[nodiscard]] const std::optional<app::MonthOverview>& overview() const noexcept {
+        return overview_;
+    }
+    [[nodiscard]] const std::vector<app::MonthTotals>& trend() const noexcept { return trend_; }
+    [[nodiscard]] std::string amount(core::Money money) const;
+
+    // Budget dialog, bound to widgets.
+    int budget_category_index = 0;
+    std::string budget_amount;
+    void start_budget(); // preselects the largest spending category without a budget
+    bool save_budget();  // from the shown month on
+    bool remove_budget();
+    [[nodiscard]] const std::vector<std::string>& expense_categories() const noexcept {
+        return expense_categories_;
+    }
+
+    Status status;
+
+private:
+    storage::Database& db_;
+    app::ReportService reports_;
+    app::BudgetService budgets_;
+    app::Month month_;
+    std::optional<app::MonthOverview> overview_;
+    std::vector<app::MonthTotals> trend_;
+    std::vector<std::string> expense_categories_;
+    core::NumberFormat numbers_ = core::kGermanNumbers;
 };
 
 } // namespace finance::tui
