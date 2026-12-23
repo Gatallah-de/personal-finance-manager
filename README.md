@@ -59,7 +59,13 @@ finance category map sparkasse "Wohnen" Rent    # also re-categorises earlier im
 - **Categories:** the bank's own category (Sparkasse "Kategorie") is mapped onto your
   categories, so no duplicates like "Groceries" next to "Lebensmittel und Drogerie" appear.
   Unknown bank categories are listed after the import; map them once and they apply to past
-  and future imports. A category you set by hand is never overwritten. Rules (M3) will take
+  and future imports. A category you set by hand is never overwritten. Built-in Sparkasse
+  mapping: Lebensmittel und Drogerie → Groceries, Freizeit und Unterhaltung → Entertainment,
+  Einkäufe → Shopping, Telekommunikation → Phone & Internet, Mobilität → Transport,
+  Gesundheit und Wellness → Health, Absicherung und Vorsorge → Insurance, Steuern und
+  Gebühren → Fees, Einkommen → Other income, Sonstiges → Other, Bargeld → Cash deposits (a
+  transfer, neither income nor expense); "nicht relevant" and "nicht zugeordnet" stay
+  uncategorised. Rules (M3) will take
   precedence over bank categories.
 - **PayPal:** for Sparkasse PayPal debits the real merchant ("Ihr Einkauf bei Spotify AB")
   becomes the payee.

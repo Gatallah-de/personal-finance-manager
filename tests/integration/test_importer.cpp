@@ -96,6 +96,49 @@ TEST_CASE("Sparkasse import: counts, enrichment, categories", "[app][import]") {
     CHECK_THROWS_AS(f.ledger.category("Lebensmittel und Drogerie"), UserError);
 }
 
+TEST_CASE("Built-in Sparkasse category mappings", "[app][import]") {
+    Fixture f;
+    f.ledger.add_account("Girokonto", kIban);
+    const std::string header =
+        "Auftragskonto;Buchungstag;Valutadatum;Buchungstext;Verwendungszweck;Glaeubiger ID;"
+        "Mandatsreferenz;Kundenreferenz (End-to-End);Sammlerreferenz;Lastschrift "
+        "Ursprungsbetrag;Auslagenersatz Ruecklastschrift;Beguenstigter/Zahlungspflichtiger;"
+        "Kontonummer/IBAN;BIC (SWIFT-Code);Betrag;Waehrung;Info;Kategorie\n";
+    std::string csv = header;
+    int day = 1;
+    const auto row = [&](const std::string& payee, const std::string& amount,
+                         const std::string& category) {
+        const std::string date = "0" + std::to_string(day) + ".12.26"; // days 1-9
+        ++day;
+        csv += std::string(kIban) + ";" + date + ";" + date + ";LASTSCHRIFT;x;;;;;;;" + payee +
+               ";;;" + amount + ";EUR;Umsatz gebucht;" + category + ";\n";
+    };
+    row("Shop", "-10,00", "Eink\xC3\xA4ufe");
+    row("Telco", "-20,00", "Telekommunikation");
+    row("DB", "-30,00", "Mobilit\xC3\xA4t");
+    row("Pharmacy", "-40,00", "Gesundheit und Wellness");
+    row("Insurer", "-50,00", "Absicherung und Vorsorge");
+    row("Finanzamt", "-60,00", "Steuern und Geb\xC3\xBChren");
+    row("Cash in", "70,00", "Bargeld");
+    row("Unknown", "-80,00", "nicht zugeordnet");
+    row("Refund", "90,00", "Einkommen");
+
+    const auto r = f.importer.import_bytes(csv, "categories.csv", {});
+    CHECK(r.imported == 9);
+    CHECK(r.unmapped_bank_categories.empty());
+    CHECK(r.by_bank_category == 8);
+    CHECK(f.by_payee("Shop").category_id == f.category("Shopping"));
+    CHECK(f.by_payee("Telco").category_id == f.category("Phone & Internet"));
+    CHECK(f.by_payee("DB").category_id == f.category("Transport"));
+    CHECK(f.by_payee("Pharmacy").category_id == f.category("Health"));
+    CHECK(f.by_payee("Insurer").category_id == f.category("Insurance"));
+    CHECK(f.by_payee("Finanzamt").category_id == f.category("Fees"));
+    CHECK(f.by_payee("Cash in").category_id == f.category("Cash deposits"));
+    CHECK(f.ledger.category("Cash deposits").kind == core::CategoryKind::Transfer);
+    CHECK_FALSE(f.by_payee("Unknown").category_id.has_value());
+    CHECK(f.by_payee("Refund").category_id == f.category("Other income"));
+}
+
 TEST_CASE("Without own names, transfers fall back to the bank category", "[app][import]") {
     Fixture f;
     f.ledger.add_account("Girokonto", kIban);
