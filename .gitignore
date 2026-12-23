@@ -6,4 +6,4 @@ build/
 
 # Personal data written by the app
 data.txt
-data.txt.tmp
+data.txt.bak
