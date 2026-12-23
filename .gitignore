@@ -1,9 +1,26 @@
-# Build output
+# Build trees and IDE state
+build/
+out/
+.cache/
+.vs/
+.vscode/
+.idea/
+CMakeUserPresets.json
+compile_commands.json
+
+# Binaries
 *.exe
 *.o
 *.obj
-build/
+*.a
+*.lib
 
-# Personal data written by the app
+# Personal financial data: never commit
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
 data.txt
 data.txt.bak
+*.csv
+!tests/fixtures/**/*.csv
