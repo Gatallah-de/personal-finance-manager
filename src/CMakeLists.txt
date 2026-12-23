@@ -63,6 +63,7 @@ add_library(finance_cli STATIC
     cli/cli.cpp
     cli/commands_accounts.cpp
     cli/commands_import.cpp
+    cli/commands_rules.cpp
     cli/commands_transactions.cpp
     cli/table.cpp)
 target_include_directories(finance_cli PUBLIC cli/include)

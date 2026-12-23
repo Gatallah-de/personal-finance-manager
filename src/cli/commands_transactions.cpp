@@ -108,6 +108,7 @@ void register_edit(CLI::App& tx, Context& context) {
         core::Id id = 0;
         std::optional<std::string> account, date, amount, payee, purpose, notes, category;
         bool clear_category = false;
+        bool auto_category = false;
     };
     auto o = std::make_shared<Options>();
     auto* edit = tx.add_subcommand("edit", "Change fields of a transaction");
@@ -119,8 +120,12 @@ void register_edit(CLI::App& tx, Context& context) {
     edit->add_option("--purpose", o->purpose, "Description / reference");
     edit->add_option("--notes", o->notes, "Private notes");
     auto* category = edit->add_option("--category,-c", o->category, "Set the category");
-    edit->add_flag("--clear-category", o->clear_category, "Remove the category")
-        ->excludes(category);
+    auto* clear = edit->add_flag("--clear-category", o->clear_category, "Remove the category")
+                      ->excludes(category);
+    edit->add_flag("--auto", o->auto_category,
+                   "Let rules and bank categories decide the category again")
+        ->excludes(category)
+        ->excludes(clear);
 
     edit->callback([&context, o] {
         app::TransactionPatch patch;
@@ -136,8 +141,9 @@ void register_edit(CLI::App& tx, Context& context) {
         patch.notes = o->notes;
         patch.category = o->category;
         patch.clear_category = o->clear_category;
+        patch.auto_category = o->auto_category;
         if (!patch.account && !patch.date && !patch.amount && !patch.payee && !patch.purpose &&
-            !patch.notes && !patch.category && !patch.clear_category) {
+            !patch.notes && !patch.category && !patch.clear_category && !patch.auto_category) {
             throw app::UserError("nothing to change; see finance tx edit --help");
         }
         auto& ledger = context.ledger();
@@ -194,7 +200,15 @@ void register_show(CLI::App& tx, Context& context) {
         }
         out << "category       " << names.category(t.category_id);
         if (t.category_id) {
-            out << " (" << core::to_string(t.category_source) << ')';
+            out << " (";
+            if (t.category_source == core::CategorySource::Rule) {
+                out << (t.rule_id ? "rule #" + std::to_string(*t.rule_id) : "own transfer");
+            } else if (t.category_source == core::CategorySource::Import) {
+                out << "bank category";
+            } else {
+                out << core::to_string(t.category_source);
+            }
+            out << ')';
         }
         out << '\n';
         out << "notes          " << t.notes << '\n';

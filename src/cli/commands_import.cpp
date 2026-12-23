@@ -36,8 +36,9 @@ void print_report(Context& context, const app::ImportReport& r, bool verbose) {
             << r.zero << " with amount 0\n";
     }
     if (r.imported > 0) {
-        out << "Categories  " << r.by_bank_category << " from bank categories, " << r.transfers
-            << " transfer(s), " << r.uncategorized << " uncategorised\n";
+        out << "Categories  " << r.by_rule << " by rules, " << r.by_bank_category
+            << " from bank categories, " << r.transfers << " transfer(s), " << r.uncategorized
+            << " uncategorised\n";
     }
 
     if (verbose && !r.results.empty()) {

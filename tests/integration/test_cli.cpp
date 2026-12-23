@@ -168,6 +168,47 @@ TEST_CASE("cli: import, list, map, undo", "[cli][import]") {
     CHECK(r.code == 1);
 }
 
+TEST_CASE("cli: rules", "[cli][rules]") {
+    Cli cli;
+    REQUIRE(cli({"account", "add", "Girokonto", "--iban", "DE89370400440532013000"}).code == 0);
+    const auto file =
+        finance::app::path_to_utf8(finance::test::fixture_path("sparkasse_2026-12.csv"));
+    REQUIRE(cli({"import", file}).code == 0);
+
+    CHECK_THAT(cli({"rule", "list"}).out, ContainsSubstring("No rules yet"));
+    CHECK_THAT(cli({"rule", "suggest"}).out, ContainsSubstring("Hausverwaltung Muster"));
+    CHECK_THAT(cli({"rule", "test", "miete", "--field", "purpose"}).out,
+               ContainsSubstring("1 transaction(s) match"));
+
+    auto r = cli({"rule", "add", "miete", "Rent", "--field", "purpose", "-v"});
+    REQUIRE(r.code == 0);
+    CHECK_THAT(r.out, ContainsSubstring("Created rule #1: purpose contains \"miete\" -> Rent"));
+    CHECK_THAT(r.out, ContainsSubstring("1 transaction(s) were re-categorised"));
+    CHECK_THAT(r.out, ContainsSubstring("Hausverwaltung Muster"));
+
+    r = cli({"rule", "add", "rewe", "Shopping", "--max=-10", "--dry-run"});
+    CHECK_THAT(r.out, ContainsSubstring("amount <= -10.00"));
+    CHECK_THAT(r.out, ContainsSubstring("Dry run"));
+
+    r = cli({"rule", "list"});
+    CHECK_THAT(r.out, ContainsSubstring("miete"));
+    CHECK_THAT(r.out, ContainsSubstring("Rent"));
+    CHECK_THAT(r.out, ContainsSubstring("Uses"));
+
+    CHECK_THAT(cli({"tx", "show", "7"}).out, ContainsSubstring("Rent (rule #1)"));
+    CHECK_THAT(cli({"rule", "edit", "1", "--disable"}).out, ContainsSubstring("(disabled)"));
+    CHECK_THAT(cli({"rule", "edit", "1"}).err, ContainsSubstring("nothing to change"));
+    CHECK_THAT(cli({"rule", "add", "(", "Rent", "--match", "regex"}).err,
+               ContainsSubstring("invalid regular expression"));
+    CHECK_THAT(cli({"rule", "apply"}).out, ContainsSubstring("Checked 9 transaction(s)"));
+    CHECK_THAT(cli({"rule", "delete", "1"}).out, ContainsSubstring("Deleted rule #1"));
+
+    REQUIRE(cli({"tx", "edit", "7", "-c", "Rent"}).code == 0);
+    CHECK_THAT(cli({"tx", "show", "7"}).out, ContainsSubstring("Rent (manual)"));
+    REQUIRE(cli({"tx", "edit", "7", "--auto"}).code == 0);
+    CHECK_THAT(cli({"tx", "show", "7"}).out, ContainsSubstring("category       \n"));
+}
+
 TEST_CASE("cli: custom import profile", "[cli][import]") {
     Cli cli;
     auto r = cli({"import", "profile", "add", "mybank", "--delimiter", ",", "--decimal", ".",
