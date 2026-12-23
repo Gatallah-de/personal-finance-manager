@@ -7,8 +7,9 @@ exports, categorises transactions with editable rules, tracks monthly budgets an
 payments, and shows reports both in an interactive terminal UI and through a scriptable CLI.
 Your data stays in a single SQLite file on your machine.
 
-> **Status: early development (milestone M2 of M6).** Accounts, categories, transactions and
-> bank CSV import work from the command line; rules, the terminal UI, budgets and reports follow
+> **Status: early development (milestone M3 of M6).** Accounts, categories, transactions,
+> bank CSV import and categorisation rules work from the command line; the terminal UI,
+> budgets and reports follow
 > milestone by milestone (see [Roadmap](#roadmap)).
 > The original console app this project started from is preserved at tag
 > [`v0.1-legacy`](https://github.com/Gatallah-de/personal-finance-manager/tree/v0.1-legacy).
@@ -65,11 +66,14 @@ finance category map sparkasse "Wohnen" Rent    # also re-categorises earlier im
   Gesundheit und Wellness → Health, Absicherung und Vorsorge → Insurance, Steuern und
   Gebühren → Fees, Einkommen → Other income, Sonstiges → Other, Bargeld → Cash deposits (a
   transfer, neither income nor expense); "nicht relevant" and "nicht zugeordnet" stay
-  uncategorised. Rules (M3) will take
-  precedence over bank categories.
+  uncategorised. Your own rules take precedence over bank categories.
 - **PayPal:** for Sparkasse PayPal debits the real merchant ("Ihr Einkauf bei Spotify AB")
   becomes the payee.
 - **Encoding:** UTF-8 and Windows-1252 are detected automatically.
+- **Payee names:** lists show a cleaned name: PayPal entities become "PayPal", a trailing
+  "sagt vielen Dank 123456" is dropped and legal forms are shortened ("dm-drogerie markt
+  GmbH + Co. KG" becomes "dm-drogerie markt"). The payee is stored as the bank wrote it:
+  `tx show` displays both, and rules, search and CSV export use the original.
 
 | Profile | Bank / format | Status |
 |---|---|---|
@@ -85,6 +89,33 @@ finance import profile add mybank --delimiter , --decimal . --thousands "" \
     --date-format %Y-%m-%d --col-date Date --col-amount Amount --col-payee Name --col-purpose Memo
 finance import profile show mybank
 ```
+
+### Categorisation rules
+
+```bash
+finance rule suggest                              # frequent payees still uncategorised
+finance rule test miete --field purpose           # preview matches, saves nothing
+finance rule add miete Rent --field purpose       # applies to past and future transactions
+finance rule add REWE Groceries
+finance rule add "^(aral|shell|esso)" Transport --match regex
+finance rule add amazon Shopping --max=-100 --priority 10   # spending of 100 or more
+finance rule list                                 # in evaluation order, with usage counts
+finance rule edit 3 --category "Dining out" --dry-run -v
+finance rule delete 3
+finance tx edit 42 --auto                         # undo a manual category: rules decide again
+```
+
+- **Matching:** `contains` (default), `equals` or `regex`, on the payee, the purpose or either
+  (`--field any`, default). Case, umlaut case and extra spaces are ignored. Amounts are signed
+  and inclusive: `--max=-100` means spending of 100 or more, `--min=0` means incoming only.
+  `--account` restricts a rule to one account.
+- **Order:** rules are tried by `--priority` (lower first, default 100), then by id; the first
+  match wins.
+- **Precedence:** a category you set by hand is never changed. Otherwise: transfer between
+  your own accounts > your rules > the bank's category > uncategorised.
+- **Always current:** adding, editing or deleting a rule immediately re-categorises every
+  transaction that was not categorised by hand (`--dry-run -v` shows the effect first), and
+  new imports and `tx add` use the rules. After changing `own-names`, run `finance rule apply`.
 
 Amounts may be typed as `12.50`, `12,50` or `1.234,56`; ambiguous input such as `1.234` is
 rejected instead of guessed. Run `finance <command> --help` for all options.
@@ -135,7 +166,7 @@ The MinGW build is linked statically, so `finance.exe` runs from any shell.
 | M0 | Repository setup, CMake skeleton, CI | ✅ |
 | M1 | Core types, SQLite storage, transactions CLI | ✅ |
 | M2 | Bank CSV import with presets and duplicate detection | ✅ |
-| M3 | Rule-based categorisation | |
+| M3 | Rule-based categorisation | ✅ |
 | M4 | Interactive terminal UI | |
 | M5 | Budgets and reports | |
 | M6 | Recurring transactions, release binaries | |

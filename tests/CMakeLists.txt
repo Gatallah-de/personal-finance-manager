@@ -5,12 +5,15 @@ add_executable(finance_tests
     unit/test_import_core.cpp
     unit/test_money.cpp
     unit/test_paths.cpp
+    unit/test_payee.cpp
+    unit/test_rules.cpp
     unit/test_sqlite.cpp
     unit/test_tui.cpp
     unit/test_version.cpp
     integration/test_cli.cpp
     integration/test_importer.cpp
     integration/test_ledger.cpp
+    integration/test_rules_service.cpp
     integration/test_storage.cpp)
 target_link_libraries(finance_tests PRIVATE
     finance_core finance_storage finance_app finance_cli finance_tui Catch2::Catch2WithMain)

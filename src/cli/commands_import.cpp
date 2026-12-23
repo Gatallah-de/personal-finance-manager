@@ -2,6 +2,7 @@
 #include "table.hpp"
 #include <finance/app/errors.hpp>
 #include <finance/app/paths.hpp>
+#include <finance/core/payee.hpp>
 #include <finance/core/text.hpp>
 
 #include <map>
@@ -36,8 +37,9 @@ void print_report(Context& context, const app::ImportReport& r, bool verbose) {
             << r.zero << " with amount 0\n";
     }
     if (r.imported > 0) {
-        out << "Categories  " << r.by_bank_category << " from bank categories, " << r.transfers
-            << " transfer(s), " << r.uncategorized << " uncategorised\n";
+        out << "Categories  " << r.by_rule << " by rules, " << r.by_bank_category
+            << " from bank categories, " << r.transfers << " transfer(s), " << r.uncategorized
+            << " uncategorised\n";
     }
 
     if (verbose && !r.results.empty()) {
@@ -56,7 +58,8 @@ void print_report(Context& context, const app::ImportReport& r, bool verbose) {
                 row.category_id ? category_names[*row.category_id] : row.row.bank_category;
             table.add_row(
                 {std::to_string(row.row.line), core::format_iso_date(row.row.booking_date),
-                 format_amount(row.row.amount), core::utf8_truncate(row.payee, 30),
+                 format_amount(row.row.amount),
+                 core::utf8_truncate(core::display_payee(row.payee), 30),
                  core::utf8_truncate(row.category_id ? category : "", 24), outcome_text(row)});
         }
         out << '\n';

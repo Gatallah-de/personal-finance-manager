@@ -11,7 +11,7 @@ namespace {
 constexpr std::string_view kColumns =
     "id, account_id, booking_date, value_date, amount_cents, payee, purpose, "
     "counterparty_iban, notes, category_id, category_source, bank_category, booking_text, "
-    "import_batch_id, fingerprint";
+    "import_batch_id, fingerprint, rule_id";
 
 core::Date read_date(const std::string& text) {
     const auto date = core::parse_iso_date(text);
@@ -44,6 +44,7 @@ core::Transaction read_transaction(const Statement& row) {
     t.booking_text = row.column_text(12);
     t.import_batch_id = row.column_optional_int64(13);
     t.fingerprint = row.column_optional_text(14);
+    t.rule_id = row.column_optional_int64(15);
     return t;
 }
 
@@ -54,7 +55,7 @@ std::optional<std::string> optional_date(const std::optional<core::Date>& date) 
     return core::format_iso_date(*date);
 }
 
-// Binds the 14 data columns (everything except id) starting at parameter 1.
+// Binds the 15 data columns (everything except id) starting at parameter 1.
 void bind_fields(Statement& statement, const core::Transaction& t) {
     statement.bind(1, t.account_id)
         .bind(2, core::format_iso_date(t.booking_date))
@@ -69,7 +70,8 @@ void bind_fields(Statement& statement, const core::Transaction& t) {
         .bind(11, t.bank_category)
         .bind(12, t.booking_text)
         .bind(13, t.import_batch_id)
-        .bind(14, t.fingerprint);
+        .bind(14, t.fingerprint)
+        .bind(15, t.rule_id);
 }
 
 } // namespace
@@ -79,8 +81,8 @@ core::Id TransactionRepository::insert(const core::Transaction& transaction) {
         INSERT INTO transactions (account_id, booking_date, value_date, amount_cents, payee,
                                   purpose, counterparty_iban, notes, category_id,
                                   category_source, bank_category, booking_text,
-                                  import_batch_id, fingerprint)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?))sql");
+                                  import_batch_id, fingerprint, rule_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?))sql");
     bind_fields(statement, transaction);
     statement.run();
     return db_.last_insert_rowid();
@@ -92,12 +94,24 @@ void TransactionRepository::update(const core::Transaction& transaction) {
            SET account_id = ?, booking_date = ?, value_date = ?, amount_cents = ?, payee = ?,
                purpose = ?, counterparty_iban = ?, notes = ?, category_id = ?,
                category_source = ?, bank_category = ?, booking_text = ?,
-               import_batch_id = ?, fingerprint = ?,
+               import_batch_id = ?, fingerprint = ?, rule_id = ?,
                updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
          WHERE id = ?)sql");
     bind_fields(statement, transaction);
-    statement.bind(15, transaction.id);
+    statement.bind(16, transaction.id);
     statement.run();
+}
+
+void TransactionRepository::set_category(core::Id id, std::optional<core::Id> category_id,
+                                         core::CategorySource source,
+                                         std::optional<core::Id> rule_id) {
+    db_.prepare("UPDATE transactions SET category_id = ?, category_source = ?, rule_id = ? "
+                "WHERE id = ?")
+        .bind(1, category_id)
+        .bind(2, core::to_string(source))
+        .bind(3, rule_id)
+        .bind(4, id)
+        .run();
 }
 
 void TransactionRepository::remove(core::Id id) {

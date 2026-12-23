@@ -75,7 +75,13 @@ settings        (key PRIMARY KEY, value)
   payee fallback) → categorise (own transfer → `Transfer`; else bank category mapping, source
   `import`) → insert, all in one SQLite transaction tied to an `import_batches` row so
   `import undo` can remove it. A dry run rolls the transaction back.
-- **Categories:** a manually set category is never overwritten by rules or bank mappings. A CHECK constraint
+- **Categories:** a manually set category is never overwritten by rules or bank mappings.
+  Automatic categorisation (`app::Categorizer`) decides in this order: transfer between own
+  accounts (built-in rule: source `rule`, `rule_id` NULL) > first matching user rule (source
+  `rule`, `rule_id` set) > bank category mapping (source `import`) > none. Any change to the
+  rules re-runs it over all non-manual transactions in the same SQLite transaction, without
+  touching `updated_at` (re-categorisation is not a user edit). Regex rules use
+  `std::wregex` on case-folded text, so `.` matches one character even for umlauts. A CHECK constraint
   keeps `category_id` and `category_source` consistent, and deleting a category leaves its
   transactions uncategorised.
 - **Search:** FTS5 with `unicode61 remove_diacritics 2`, so "backerei" finds "Bäckerei"; user

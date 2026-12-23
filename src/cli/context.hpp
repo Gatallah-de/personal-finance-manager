@@ -3,6 +3,7 @@
 #include <finance/app/config.hpp>
 #include <finance/app/importer.hpp>
 #include <finance/app/ledger.hpp>
+#include <finance/app/rules.hpp>
 #include <finance/core/date.hpp>
 #include <finance/core/money.hpp>
 #include <finance/storage/database.hpp>
@@ -31,12 +32,14 @@ public:
     app::Ledger& ledger();
     app::ImportService& importer();
     app::Config& config();
+    app::RuleService& rules();
 
 private:
     std::optional<storage::Database> db_;
     std::optional<app::Ledger> ledger_;
     std::optional<app::ImportService> importer_;
     std::optional<app::Config> config_;
+    std::optional<app::RuleService> rules_;
 };
 
 // Command groups (one file each).
@@ -46,6 +49,7 @@ void register_category_commands(CLI::App& app, Context& context);
 void register_transaction_commands(CLI::App& app, Context& context);
 void register_import_commands(CLI::App& app, Context& context);
 void register_config_commands(CLI::App& app, Context& context);
+void register_rule_commands(CLI::App& app, Context& context);
 
 // Parsing helpers shared by commands; they throw app::UserError with a helpful message.
 core::Money parse_amount_argument(const std::string& text);

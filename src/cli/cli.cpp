@@ -52,6 +52,13 @@ app::Config& Context::config() {
     return *config_;
 }
 
+app::RuleService& Context::rules() {
+    if (!rules_) {
+        rules_.emplace(database());
+    }
+    return *rules_;
+}
+
 // --- Shared helpers ---------------------------------------------------------------------
 
 core::Money parse_amount_argument(const std::string& text) {
@@ -92,6 +99,7 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
     register_category_commands(app, context);
     register_transaction_commands(app, context);
     register_import_commands(app, context);
+    register_rule_commands(app, context);
     register_config_commands(app, context);
 
     std::vector<const char*> argv{"finance"};
