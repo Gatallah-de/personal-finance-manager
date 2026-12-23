@@ -23,7 +23,7 @@ struct NewTransaction {
     std::string payee;
     std::string purpose;
     std::string notes;
-    std::string category; // empty: uncategorised
+    std::string category; // empty: categorised automatically (rules, own transfers)
 };
 
 /// Fields to change; unset fields stay as they are.
@@ -36,6 +36,7 @@ struct TransactionPatch {
     std::optional<std::string> notes;
     std::optional<std::string> category; // set a category (by name)
     bool clear_category = false;
+    bool auto_category = false; // hand the category back to automatic categorisation
 };
 
 struct TransactionQuery {
@@ -83,6 +84,7 @@ public:
 
 private:
     core::Account resolve_account(std::string_view name);
+    void apply_automatic_category(core::Transaction& t);
 
     storage::Database& db_;
     storage::AccountRepository accounts_;

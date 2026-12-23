@@ -1,4 +1,4 @@
-#include <finance/app/config.hpp>
+#include <finance/app/categorizer.hpp>
 #include <finance/app/errors.hpp>
 #include <finance/app/importer.hpp>
 #include <finance/app/paths.hpp>
@@ -49,30 +49,6 @@ std::string format_errors(const std::vector<core::RowError>& errors) {
     return message;
 }
 
-bool is_own_name(std::string_view payee, const std::vector<std::string>& own_names) {
-    const std::string key = core::fold_case(core::normalize_spaces(payee));
-    return !key.empty() &&
-           std::any_of(own_names.begin(), own_names.end(), [&](const std::string& name) {
-               return core::fold_case(core::normalize_spaces(name)) == key;
-           });
-}
-
-std::optional<core::Id> transfer_category(storage::CategoryRepository& categories) {
-    std::optional<core::Id> fallback;
-    for (const auto& c : categories.list()) {
-        if (c.kind != core::CategoryKind::Transfer) {
-            continue;
-        }
-        if (core::fold_case(c.name) == "transfer") {
-            return c.id;
-        }
-        if (!fallback) {
-            fallback = c.id;
-        }
-    }
-    return fallback;
-}
-
 } // namespace
 
 ImportService::ImportService(storage::Database& db) : db_(db) {}
@@ -116,22 +92,11 @@ ImportReport ImportService::import_bytes(std::string_view bytes, const std::stri
     const std::string file_iban = file_ibans.empty() ? "" : *file_ibans.begin();
 
     storage::TransactionGuard guard(db_);
-    storage::AccountRepository accounts(db_);
-    storage::CategoryRepository categories(db_);
     storage::TransactionRepository transactions(db_);
     storage::ImportRepository imports(db_);
-    Config config(db_);
 
     report.account = resolve_account(options.account, file_iban);
-    const auto own_names = config.own_names();
-    std::set<std::string> own_ibans;
-    for (const auto& a : accounts.list()) {
-        if (!a.iban.empty() && a.id != report.account.id) {
-            own_ibans.insert(a.iban);
-        }
-    }
-    const auto transfer_id = transfer_category(categories);
-    const auto mappings = imports.mappings(report.profile.name);
+    const Categorizer categorizer(db_);
 
     const std::string sha256 = core::sha256_hex(bytes);
     report.previous_import = imports.find_batch_by_file(report.account.id, sha256);
@@ -174,31 +139,28 @@ ImportReport ImportService::import_bytes(std::string_view bytes, const std::stri
             result.payee = row.booking_text; // e.g. "ABSCHLUSS" for account fees
         }
 
-        const bool own_transfer =
-            (!row.counterparty_iban.empty() && own_ibans.contains(row.counterparty_iban)) ||
-            is_own_name(row.payee, own_names);
-        if (own_transfer && transfer_id) {
-            // Built-in rule (no rule_id): later rule runs may re-evaluate it, bank
-            // category re-mapping never overrides it.
-            result.transfer = true;
-            result.category_id = transfer_id;
-            result.category_source = core::CategorySource::Rule;
-            ++report.transfers;
-        } else if (!row.bank_category.empty()) {
-            const auto it = mappings.find(core::fold_case(row.bank_category));
-            if (it == mappings.end()) {
-                imports.register_bank_category(report.profile.name, row.bank_category);
-            }
-            if (it != mappings.end() && it->second.category_id) {
-                result.category_id = it->second.category_id;
-                result.category_source = core::CategorySource::Import;
-                ++report.by_bank_category;
-            } else if (it == mappings.end() || it->second.unmapped()) {
-                ++report.unmapped_bank_categories[row.bank_category];
-            }
+        // Rules see the enriched payee (e.g. "Spotify AB" rather than PayPal).
+        const auto decision =
+            categorizer.categorize({report.account.id, row.amount, result.payee, row.purpose,
+                                    row.counterparty_iban, row.bank_category, report.profile.name});
+        if (decision.bank_category_unknown) {
+            imports.register_bank_category(report.profile.name, row.bank_category);
         }
-        if (!result.category_id) {
+        result.category_id = decision.category_id;
+        result.category_source = decision.source;
+        result.rule_id = decision.rule_id;
+        result.transfer = decision.transfer;
+        if (decision.transfer) {
+            ++report.transfers;
+        } else if (decision.rule_id) {
+            ++report.by_rule;
+        } else if (decision.source == core::CategorySource::Import) {
+            ++report.by_bank_category;
+        } else {
             ++report.uncategorized;
+        }
+        if (decision.bank_category_unmapped && !decision.category_id) {
+            ++report.unmapped_bank_categories[row.bank_category];
         }
 
         core::Transaction t;
@@ -211,6 +173,7 @@ ImportReport ImportService::import_bytes(std::string_view bytes, const std::stri
         t.counterparty_iban = row.counterparty_iban;
         t.category_id = result.category_id;
         t.category_source = result.category_source;
+        t.rule_id = result.rule_id;
         t.bank_category = row.bank_category;
         t.booking_text = row.booking_text;
         t.import_batch_id = batch_id;

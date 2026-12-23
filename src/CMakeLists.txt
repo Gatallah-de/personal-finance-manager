@@ -43,11 +43,13 @@ target_link_libraries(finance_storage PUBLIC finance_core PRIVATE SQLite::SQLite
 finance_set_warnings(finance_storage)
 
 add_library(finance_app STATIC
+    app/categorizer.cpp
     app/config.cpp
     app/importer.cpp
     app/ledger.cpp
     app/open.cpp
-    app/paths.cpp)
+    app/paths.cpp
+    app/rules.cpp)
 target_include_directories(finance_app PUBLIC app/include)
 target_link_libraries(finance_app PUBLIC finance_core finance_storage)
 finance_set_warnings(finance_app)

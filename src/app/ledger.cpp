@@ -1,3 +1,4 @@
+#include <finance/app/categorizer.hpp>
 #include <finance/app/errors.hpp>
 #include <finance/app/ledger.hpp>
 #include <finance/core/iban.hpp>
@@ -161,6 +162,8 @@ core::Transaction Ledger::add_transaction(const NewTransaction& input) {
     if (!core::trim(input.category).empty()) {
         t.category_id = category(input.category).id;
         t.category_source = core::CategorySource::Manual;
+    } else {
+        apply_automatic_category(t);
     }
     t.id = transactions_.insert(t);
     guard.commit();
@@ -168,8 +171,9 @@ core::Transaction Ledger::add_transaction(const NewTransaction& input) {
 }
 
 core::Transaction Ledger::update_transaction(core::Id id, const TransactionPatch& patch) {
-    if (patch.category && patch.clear_category) {
-        throw UserError("cannot set and clear the category at the same time");
+    if ((patch.category ? 1 : 0) + (patch.clear_category ? 1 : 0) + (patch.auto_category ? 1 : 0) >
+        1) {
+        throw UserError("choose one of: set the category, clear it, or categorise automatically");
     }
 
     storage::TransactionGuard guard(db_);
@@ -204,16 +208,40 @@ core::Transaction Ledger::update_transaction(core::Id id, const TransactionPatch
     if (patch.category) {
         t.category_id = category(*patch.category).id;
         t.category_source = core::CategorySource::Manual;
+        t.rule_id.reset();
     }
     if (patch.clear_category) {
         // Clearing is also a manual decision, but "manual + no category" cannot be stored;
         // the row simply becomes uncategorised and rules may categorise it again.
         t.category_id.reset();
         t.category_source = core::CategorySource::None;
+        t.rule_id.reset();
+    }
+    const bool matched_fields_changed =
+        patch.account || patch.amount || patch.payee || patch.purpose;
+    if (patch.auto_category ||
+        (matched_fields_changed && !patch.category && !patch.clear_category &&
+         t.category_source != core::CategorySource::Manual)) {
+        apply_automatic_category(t);
     }
     transactions_.update(t);
     guard.commit();
     return t;
+}
+
+void Ledger::apply_automatic_category(core::Transaction& t) {
+    std::string profile;
+    if (t.import_batch_id) {
+        if (const auto batch = storage::ImportRepository(db_).find_batch(*t.import_batch_id)) {
+            profile = batch->profile;
+        }
+    }
+    const auto decision =
+        Categorizer(db_).categorize({t.account_id, t.amount, t.payee, t.purpose,
+                                     t.counterparty_iban, t.bank_category, profile});
+    t.category_id = decision.category_id;
+    t.category_source = decision.source;
+    t.rule_id = decision.rule_id;
 }
 
 core::Transaction Ledger::remove_transaction(core::Id id) {

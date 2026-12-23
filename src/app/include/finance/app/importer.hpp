@@ -30,6 +30,7 @@ struct ImportRowResult {
     std::string payee; // after enrichment (e.g. the merchant behind a PayPal payment)
     std::optional<core::Id> category_id;
     core::CategorySource category_source = core::CategorySource::None;
+    std::optional<core::Id> rule_id;
     bool transfer = false; // between the user's own accounts
 };
 
@@ -46,6 +47,7 @@ struct ImportReport {
     std::size_t zero = 0;       // amount 0.00 (e.g. empty statement-of-account rows); skipped
 
     // Among the imported rows:
+    std::size_t by_rule = 0;
     std::size_t by_bank_category = 0;
     std::size_t transfers = 0;
     std::size_t uncategorized = 0;
@@ -66,9 +68,8 @@ struct UndoResult {
 /// is stored (as one batch that can be undone) or none is.
 ///
 /// Pipeline per row: skip pending and zero-amount rows -> fingerprint (duplicates are
-/// skipped) -> payee enrichment (PayPal merchant) -> category: transfer between own accounts
-/// (own IBANs or the `own_names` setting), else the bank's category via the mapping table,
-/// else none. Rows are never categorised from a different account's mapping.
+/// skipped) -> payee enrichment (PayPal merchant) -> category via Categorizer (own transfer,
+/// rules, bank category mapping).
 class ImportService {
 public:
     explicit ImportService(storage::Database& db);
