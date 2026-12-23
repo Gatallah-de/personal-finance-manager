@@ -177,6 +177,16 @@ TEST_CASE("cli: import, list, map, undo", "[cli][import]") {
     CHECK(r.code == 1);
 }
 
+TEST_CASE("cli: without a terminal the UI is not started", "[cli][tui]") {
+    Cli cli;
+    for (const std::vector<std::string>& args :
+         {std::vector<std::string>{}, std::vector<std::string>{"tui"}}) {
+        const auto r = cli(args);
+        CHECK(r.code == 0);
+        CHECK_THAT(r.out, ContainsSubstring("run it in a terminal"));
+    }
+}
+
 TEST_CASE("cli: rules", "[cli][rules]") {
     Cli cli;
     REQUIRE(cli({"account", "add", "Girokonto", "--iban", "DE89370400440532013000"}).code == 0);

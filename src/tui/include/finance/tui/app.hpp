@@ -1,10 +1,10 @@
 #pragma once
 
-#include <string>
+#include <finance/storage/database.hpp>
 
 namespace finance::tui {
 
-/// Renders the placeholder start screen shown until the interactive UI lands in M4.
-std::string render_placeholder();
+/// Runs the interactive terminal UI full-screen until the user quits. Returns the exit code.
+int run(storage::Database& db);
 
 } // namespace finance::tui

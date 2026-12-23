@@ -16,7 +16,8 @@ add_executable(finance_tests
     integration/test_rules_service.cpp
     integration/test_storage.cpp)
 target_link_libraries(finance_tests PRIVATE
-    finance_core finance_storage finance_app finance_cli finance_tui Catch2::Catch2WithMain)
+    finance_core finance_storage finance_app finance_cli finance_tui ftxui::ftxui
+    Catch2::Catch2WithMain)
 finance_configure_executable(finance_tests)
 target_compile_definitions(finance_tests PRIVATE
     FINANCE_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
