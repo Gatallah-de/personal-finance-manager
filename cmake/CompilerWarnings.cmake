@@ -1,0 +1,28 @@
+# Warning flags for this project's own targets (dependencies are built with their defaults).
+
+function(finance_set_warnings target)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)
+        if(FINANCE_WARNINGS_AS_ERRORS)
+            target_compile_options(${target} PRIVATE /WX)
+        endif()
+    else()
+        target_compile_options(${target} PRIVATE
+            -Wall -Wextra -Wpedantic
+            -Wshadow -Wconversion -Wsign-conversion
+            -Wnon-virtual-dtor -Wold-style-cast -Woverloaded-virtual
+            -Wnull-dereference -Wimplicit-fallthrough)
+        if(FINANCE_WARNINGS_AS_ERRORS)
+            target_compile_options(${target} PRIVATE -Werror)
+        endif()
+    endif()
+endfunction()
+
+# Executables: warnings, plus a fully static runtime on MinGW so the binary does not
+# crash when another, incompatible libstdc++ DLL (e.g. Git for Windows') is first on PATH.
+function(finance_configure_executable target)
+    finance_set_warnings(${target})
+    if(MINGW)
+        target_link_options(${target} PRIVATE -static)
+    endif()
+endfunction()

@@ -1,0 +1,31 @@
+# Layering (see docs/architecture.md):
+#   core     pure domain logic, no I/O
+#   storage  SQLite wrapper, migrations, repositories       -> core
+#   app      use cases / services (added in M1)              -> core, storage
+#   cli, tui front ends                                      -> app (core/storage for now)
+
+add_library(finance_core STATIC core/version.cpp)
+target_include_directories(finance_core PUBLIC core/include)
+target_compile_definitions(finance_core PRIVATE FINANCE_VERSION="${PROJECT_VERSION}")
+finance_set_warnings(finance_core)
+
+add_library(finance_storage STATIC storage/sqlite_info.cpp)
+target_include_directories(finance_storage PUBLIC storage/include)
+target_link_libraries(finance_storage PUBLIC finance_core PRIVATE SQLite::SQLite3)
+finance_set_warnings(finance_storage)
+
+add_library(finance_tui STATIC tui/app.cpp)
+target_include_directories(finance_tui PUBLIC tui/include)
+target_link_libraries(finance_tui PUBLIC finance_core PRIVATE ftxui::ftxui)
+finance_set_warnings(finance_tui)
+
+add_library(finance_cli STATIC cli/cli.cpp)
+target_include_directories(finance_cli PUBLIC cli/include)
+target_link_libraries(finance_cli
+    PUBLIC finance_core
+    PRIVATE finance_storage finance_tui CLI11::CLI11)
+finance_set_warnings(finance_cli)
+
+add_executable(finance main.cpp)
+target_link_libraries(finance PRIVATE finance_cli)
+finance_configure_executable(finance)
