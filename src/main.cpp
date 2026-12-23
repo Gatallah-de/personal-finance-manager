@@ -9,5 +9,5 @@ int main(int argc, char** argv) {
     // Output is UTF-8 (box drawing, umlauts in payee names); tell the Windows console.
     SetConsoleOutputCP(CP_UTF8);
 #endif
-    return finance::cli::run(argc, argv);
+    return finance::cli::run_main(argc, argv);
 }

@@ -21,7 +21,7 @@ Both front ends are thin layers over one library.
 |---|---|---|
 | `core` | Pure logic, no I/O: `Money` (int64 cents), dates (`<chrono>`), CSV reader, import profiles, duplicate fingerprints, rule matching, recurring detection, budget evaluation | — |
 | `storage` | RAII SQLite wrapper, migrations (`PRAGMA user_version`), repositories, FTS5 search | core, SQLite |
-| `app` | One service per use case; each runs in a single database transaction | core, storage |
+| `app` | Use cases with validation and name resolution (`Ledger` for accounts, categories and transactions; import, report and budget services follow); each write runs in one database transaction | core, storage |
 | `cli` | Subcommands and output formatting (table / CSV) | app, CLI11 |
 | `tui` | Screens and view-models | app, FTXUI |
 
@@ -32,7 +32,14 @@ Both front ends are thin layers over one library.
 - **Database** lives in `%APPDATA%\finance\finance.db` (Windows) or `$XDG_DATA_HOME/finance/finance.db` (Linux); `--db` overrides.
 - **Dependencies** are fetched by CMake (`cmake/Dependencies.cmake`), pinned to exact releases and verified by hash.
 
-## Database schema (target)
+## Database schema
+
+Migrations live in `resources/migrations/NNNN_name.sql`, are embedded into the binary at build
+time and are applied in order on startup (`PRAGMA user_version` records the current version).
+A database written by a newer version of the program is refused rather than modified.
+All tables except the FTS index are `STRICT`. Implemented so far: `0001_init` (everything
+below except `import_profiles`, which arrives with the import feature in M2) and
+`0002_default_categories`.
 
 ```sql
 accounts        (id, name UNIQUE, iban, currency DEFAULT 'EUR', created_at)
@@ -43,9 +50,9 @@ transactions    (id, account_id, booking_date, value_date, amount_cents, payee, 
                  import_batch_id NULL, fingerprint, created_at, updated_at,
                  UNIQUE(account_id, fingerprint))
 transactions_fts  FTS5(payee, purpose, notes) kept in sync by triggers
-import_profiles (id, name UNIQUE, builtin, encoding, delimiter, quote, skip_lines, date_format,
+import_profiles (M2) (id, name UNIQUE, builtin, encoding, delimiter, quote, skip_lines, date_format,
                  decimal_sep, thousands_sep, column mapping by header name, negate_amount)
-import_batches  (id, account_id, profile_id, file_name, file_sha256, imported_at,
+import_batches  (id, account_id, profile, file_name, file_sha256, imported_at,
                  rows_total, rows_imported, rows_duplicate)
 rules           (id, priority, enabled, field, match_type IN ('contains','equals','regex'),
                  pattern, amount_min_cents, amount_max_cents, account_id NULL, category_id)
@@ -59,7 +66,11 @@ settings        (key PRIMARY KEY, value)
 - **Duplicate detection:** `fingerprint` hashes account, booking date, amount and normalised
   payee/purpose, plus an occurrence counter for identical rows on the same day. Re-importing an
   overlapping export adds nothing; two genuine identical purchases on one day are both kept.
-- **Categories:** a manually set category is never overwritten by rules.
+- **Categories:** a manually set category is never overwritten by rules. A CHECK constraint
+  keeps `category_id` and `category_source` consistent, and deleting a category leaves its
+  transactions uncategorised.
+- **Search:** FTS5 with `unicode61 remove_diacritics 2`, so "backerei" finds "Bäckerei"; user
+  input is quoted word by word, so FTS syntax characters cannot break or inject a query.
 - **Budgets:** the amount for a month is the row with the latest `valid_from` not after that month.
 - **Recurring detection:** groups by normalised payee and proposes series with at least three
   occurrences, regular spacing and similar amounts; the user confirms them.

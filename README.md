@@ -7,8 +7,9 @@ exports, categorises transactions with editable rules, tracks monthly budgets an
 payments, and shows reports both in an interactive terminal UI and through a scriptable CLI.
 Your data stays in a single SQLite file on your machine.
 
-> **Status: early development (milestone M0 of M6).** The build, dependencies and CI are in
-> place; features land milestone by milestone (see [Roadmap](#roadmap)).
+> **Status: early development (milestone M1 of M6).** Accounts, categories and transactions
+> work from the command line; bank import, rules, the terminal UI, budgets and reports follow
+> milestone by milestone (see [Roadmap](#roadmap)).
 > The original console app this project started from is preserved at tag
 > [`v0.1-legacy`](https://github.com/Gatallah-de/personal-finance-manager/tree/v0.1-legacy).
 
@@ -21,6 +22,29 @@ Your data stays in a single SQLite file on your machine.
 - Recurring transactions, including detection from imports
 - Reports: month overview, top categories, 12-month trend, as tables and bar charts; CSV export
 - Terminal UI (`finance`) and scriptable CLI (`finance import …`, `finance report --month 2026-06`)
+
+## Usage
+
+```bash
+finance account add Girokonto --iban "DE89 3704 0044 0532 0130 00"
+finance tx add --expense 12,50 --payee "REWE" --category Groceries --date 2026-06-03
+finance tx add --income 2500 --payee "Employer" --category Salary
+finance tx list --from 2026-06-01 --to 2026-06-30
+finance tx search rewe                       # full text, prefix match, ignores accents
+finance tx list --uncategorized --format csv > todo.csv
+finance tx edit 2 --category "Dining out" --amount=-9.50
+finance tx delete 2
+finance category list
+finance account list                         # with balances
+finance info                                 # database location and summary
+```
+
+Amounts may be typed as `12.50`, `12,50` or `1.234,56`; ambiguous input such as `1.234` is
+rejected instead of guessed. Run `finance <command> --help` for all options.
+
+The database is a single SQLite file: `%APPDATA%\finance\finance.db` on Windows,
+`~/.local/share/finance/finance.db` on Linux (or `$XDG_DATA_HOME`). Override it with
+`--db PATH` or the `FINANCE_DB` environment variable.
 
 ## Tech stack
 
@@ -62,7 +86,7 @@ The MinGW build is linked statically, so `finance.exe` runs from any shell.
 | Milestone | Scope | Status |
 |---|---|---|
 | M0 | Repository setup, CMake skeleton, CI | ✅ |
-| M1 | Core types, SQLite storage, transactions CLI | |
+| M1 | Core types, SQLite storage, transactions CLI | ✅ |
 | M2 | Bank CSV import with presets and duplicate detection | |
 | M3 | Rule-based categorisation | |
 | M4 | Interactive terminal UI | |
