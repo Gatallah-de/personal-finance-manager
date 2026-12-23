@@ -32,6 +32,10 @@ public:
     core::Id insert(const core::Transaction& transaction);
     /// Overwrites all fields of the transaction with the given id.
     void update(const core::Transaction& transaction);
+    /// Changes only the category fields. Unlike update(), this does not touch `updated_at`:
+    /// automatic re-categorisation is not a user edit.
+    void set_category(core::Id id, std::optional<core::Id> category_id, core::CategorySource source,
+                      std::optional<core::Id> rule_id);
     void remove(core::Id id);
 
     [[nodiscard]] std::optional<core::Transaction> find(core::Id id);

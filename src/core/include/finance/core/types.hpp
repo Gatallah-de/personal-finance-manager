@@ -53,6 +53,7 @@ struct Transaction {
     std::string bank_category; // the bank's own category text, kept for re-mapping
     std::string booking_text;  // e.g. "KARTENZAHLUNG", "GUTSCHR. UEBERWEISUNG"
     std::optional<Id> import_batch_id;
+    std::optional<Id> rule_id; // the rule that set the category (source Rule); none = built-in
     std::optional<std::string> fingerprint; // set for imported rows (duplicate detection)
 };
 

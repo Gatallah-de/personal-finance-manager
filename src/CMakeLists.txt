@@ -15,6 +15,7 @@ add_library(finance_core STATIC
     core/iban.cpp
     core/import_profile.cpp
     core/money.cpp
+    core/rules.cpp
     core/sha256.cpp
     core/statement.cpp
     core/text.cpp
@@ -30,6 +31,7 @@ add_library(finance_storage STATIC
     storage/database.cpp
     storage/import_repository.cpp
     storage/migrations.cpp
+    storage/rule_repository.cpp
     storage/settings_repository.cpp
     storage/sqlite_info.cpp
     storage/transaction_repository.cpp
