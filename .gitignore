@@ -1,0 +1,9 @@
+# Build output
+*.exe
+*.o
+*.obj
+build/
+
+# Personal data written by the app
+data.txt
+data.txt.tmp
