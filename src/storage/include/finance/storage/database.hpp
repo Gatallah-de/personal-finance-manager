@@ -85,6 +85,8 @@ public:
     [[nodiscard]] std::int64_t last_insert_rowid() const noexcept;
     /// Rows changed by the most recent INSERT, UPDATE or DELETE.
     [[nodiscard]] std::int64_t changes() const noexcept;
+    /// Whether a transaction is open (BEGIN without COMMIT/ROLLBACK yet).
+    [[nodiscard]] bool in_transaction() const noexcept;
 
 private:
     explicit Database(sqlite3* db) noexcept : db_(db) {}
@@ -92,6 +94,8 @@ private:
 };
 
 /// RAII write transaction: BEGIN IMMEDIATE on construction, ROLLBACK unless commit() was called.
+/// Inside another guard it uses a savepoint instead, so services that write atomically can be
+/// combined into a larger atomic operation; the outer guard decides what is finally committed.
 class TransactionGuard {
 public:
     explicit TransactionGuard(Database& db);
@@ -103,6 +107,7 @@ public:
 
 private:
     Database& db_;
+    bool nested_ = false;
     bool finished_ = false;
 };
 

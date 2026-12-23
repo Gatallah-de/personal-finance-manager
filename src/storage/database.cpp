@@ -203,23 +203,27 @@ std::int64_t Database::changes() const noexcept {
     return sqlite3_changes64(db_);
 }
 
+bool Database::in_transaction() const noexcept {
+    return sqlite3_get_autocommit(db_) == 0;
+}
+
 // --- TransactionGuard -------------------------------------------------------------------
 
-TransactionGuard::TransactionGuard(Database& db) : db_(db) {
-    db_.exec("BEGIN IMMEDIATE");
+TransactionGuard::TransactionGuard(Database& db) : db_(db), nested_(db.in_transaction()) {
+    db_.exec(nested_ ? "SAVEPOINT nested_guard" : "BEGIN IMMEDIATE");
 }
 
 TransactionGuard::~TransactionGuard() {
     if (!finished_) {
         try {
-            db_.exec("ROLLBACK");
+            db_.exec(nested_ ? "ROLLBACK TO nested_guard; RELEASE nested_guard" : "ROLLBACK");
         } catch (...) { // NOLINT(bugprone-empty-catch): nothing sensible to do in a destructor
         }
     }
 }
 
 void TransactionGuard::commit() {
-    db_.exec("COMMIT");
+    db_.exec(nested_ ? "RELEASE nested_guard" : "COMMIT");
     finished_ = true;
 }
 
