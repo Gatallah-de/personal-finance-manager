@@ -1,35 +1,67 @@
 #include "FinanceManager.h"
 #include <iostream>
+#include <sstream>
+#include <string>
+
+namespace {
+
+// Prints a prompt and reads one line. Returns false at end of input.
+bool promptLine(const std::string& prompt, std::string& out) {
+    std::cout << prompt;
+    return static_cast<bool>(std::getline(std::cin, out));
+}
+
+// Re-prompts until the whole line parses as a number. Returns false at end of input.
+template <typename T>
+bool promptNumber(const std::string& prompt, T& out) {
+    std::string line;
+    while (promptLine(prompt, line)) {
+        std::istringstream in(line);
+        T value;
+        char extra;
+        if (in >> value && !(in >> extra)) {
+            out = value;
+            return true;
+        }
+        std::cout << "Please enter a number.\n";
+    }
+    return false;
+}
+
+} // namespace
 
 int main() {
     FinanceManager manager;
     manager.loadFromFile("data.txt");
 
-    int choice;
-    do {
-        std::cout << "\n1. Add Transaction\n2. List Transactions\n3. Show Balance\n4. Save & Exit\n> ";
-        std::cin >> choice;
-        std::cin.ignore();
+    while (true) {
+        int choice;
+        if (!promptNumber("\n1. Add Transaction\n2. List Transactions\n3. Show Balance\n4. Save & Exit\n> ", choice)) {
+            std::cout << "\nEnd of input, saving.\n";
+            break;
+        }
 
         if (choice == 1) {
             std::string type, category, date;
             double amount;
-            std::cout << "Type (Income/Expense): ";
-            std::getline(std::cin, type);
-            std::cout << "Category: ";
-            std::getline(std::cin, category);
-            std::cout << "Amount: ";
-            std::cin >> amount;
-            std::cin.ignore();
-            std::cout << "Date (YYYY-MM-DD): ";
-            std::getline(std::cin, date);
+            if (!promptLine("Type (Income/Expense): ", type) ||
+                !promptLine("Category: ", category) ||
+                !promptNumber("Amount: ", amount) ||
+                !promptLine("Date (YYYY-MM-DD): ", date)) {
+                std::cout << "\nEnd of input, transaction discarded, saving.\n";
+                break;
+            }
             manager.addTransaction(Transaction(type, category, amount, date));
         } else if (choice == 2) {
             manager.listTransactions();
         } else if (choice == 3) {
             std::cout << "Current balance: " << manager.calculateBalance() << " EUR\n";
+        } else if (choice == 4) {
+            break;
+        } else {
+            std::cout << "Please choose 1-4.\n";
         }
-    } while (choice != 4);
+    }
 
     manager.saveToFile("data.txt");
     return 0;
