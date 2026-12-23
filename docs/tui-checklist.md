@@ -16,7 +16,7 @@ To look at the screens without a terminal: `finance_tests "[.screens]" -s`.
 
 ## Start and frame
 
-- [ ] `finance --db scratch.db` opens full screen; the header shows the version and three tabs.
+- [ ] `finance --db scratch.db` opens full screen; the header shows the version and four tabs.
 - [ ] `q` quits and restores the terminal (prompt and scrollback intact).
 - [ ] Resizing the window redraws without artefacts; the list keeps the selection visible.
 - [ ] `finance --db scratch.db | cat` prints a one-line hint instead of starting the UI.
@@ -52,6 +52,16 @@ To look at the screens without a terminal: `finance_tests "[.screens]" -s`.
 - [ ] Space disables the rule (dimmed); the rent row loses its category; Space again restores.
 - [ ] An invalid regex (`(` with match regex) shows an error in the form.
 - [ ] `d` deletes after confirmation.
+
+## Reports (tab 4 / F4)
+
+- [ ] After importing the December fixture, Left/Right reach December 2026: income, spending
+      and net are shown against November, spending by category as red bars.
+- [ ] `b` opens the budget dialog with a category preselected; 30 saves it and the budget bar
+      turns red (exceeded) or yellow (80 % or more).
+- [ ] `b`, Remove budget: the budget disappears.
+- [ ] The 12-month trend highlights the shown month.
+- [ ] `finance --db scratch.db config set number-format en`, restart: amounts show `1,234.56`.
 
 ## Help
 
