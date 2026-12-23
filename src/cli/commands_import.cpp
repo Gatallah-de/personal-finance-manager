@@ -352,6 +352,7 @@ void register_import_commands(CLI::App& app, Context& context) {
                 }
             }
             print_budget_warnings(context, months);
+            print_recurring_after_import(context);
         }
     });
 }

@@ -286,6 +286,62 @@ TEST_CASE("cli: budgets and reports", "[cli][reports]") {
     CHECK_THAT(cli({"budget", "list", "-m", "2026-12"}).out, ContainsSubstring("No budgets"));
 }
 
+TEST_CASE("cli: recurring payments", "[cli][recurring]") {
+    Cli cli;
+    REQUIRE(cli({"account", "add", "Girokonto", "--iban", "DE89370400440532013000"}).code == 0);
+    for (const std::string m : {"09", "10", "11", "12"}) {
+        REQUIRE(
+            cli({"tx", "add", "-e", "9,99", "-p", "Spotify AB", "-d", "2026-" + m + "-05"}).code ==
+            0);
+        REQUIRE(cli({"tx", "add", "-e", "45", "-p", "Telekom", "-d", "2026-" + m + "-10"}).code ==
+                0);
+    }
+    auto r = cli({"recurring", "detect"});
+    REQUIRE(r.code == 0);
+    CHECK_THAT(r.out, ContainsSubstring("1  Telekom"));
+    CHECK_THAT(r.out, ContainsSubstring("2  Spotify"));
+    CHECK(cli({"recurring", "detect", "--accept", "3"}).code == 1);
+    r = cli({"recurring", "detect", "--accept", "2"});
+    CHECK_THAT(r.out, ContainsSubstring("Added #1  Spotify  -9,99 monthly, next due 2027-01-05"));
+
+    r = cli({"recurring", "add", "Sparplan", "-e", "100", "--start", "2026-12-15", "--auto", "-c",
+             "Other"});
+    REQUIRE(r.code == 0);
+    CHECK_THAT(r.out, ContainsSubstring("Added recurring payment #2"));
+    CHECK(cli({"recurring", "add", "X", "--start", "2026-12-15"}).code == 1); // no amount
+    CHECK(cli({"recurring", "add", "X", "-e", "1", "--every", "daily"}).code == 1);
+
+    r = cli({"recurring", "run", "--until", "2026-12-31", "--dry-run"});
+    CHECK_THAT(r.out, ContainsSubstring("Would book 2026-12-15  -100,00  Sparplan"));
+    r = cli({"recurring", "run", "--until", "2026-12-31"});
+    CHECK_THAT(r.out, ContainsSubstring("Booked 2026-12-15"));
+    CHECK_THAT(cli({"recurring", "run", "--until", "2026-12-31"}).out,
+               ContainsSubstring("Nothing due."));
+
+    r = cli({"recurring", "list"});
+    CHECK_THAT(r.out, ContainsSubstring("Spotify"));
+    CHECK_THAT(r.out, ContainsSubstring("auto"));
+    CHECK_THAT(r.out, ContainsSubstring("Per month: income 0,00, payments -109,99"));
+
+    r = cli({"recurring", "show", "1"});
+    CHECK_THAT(r.out, ContainsSubstring("bookings   4, last 2026-12-05"));
+    CHECK_THAT(r.out, ContainsSubstring("Spotify AB"));
+
+    r = cli({"recurring", "edit", "1", "--pause"});
+    CHECK_THAT(r.out, ContainsSubstring("paused"));
+    CHECK_THAT(cli({"recurring", "list"}).out, !ContainsSubstring("Spotify"));
+    CHECK_THAT(cli({"recurring", "list", "--all"}).out, ContainsSubstring("Spotify"));
+    CHECK(cli({"recurring", "edit", "1", "--pause", "--resume"}).code != 0);
+
+    r = cli({"recurring", "upcoming", "--days", "3660", "--format", "csv"});
+    CHECK_THAT(r.out, StartsWith("date,name,amount,account,category,status\n"));
+    CHECK_THAT(r.out, ContainsSubstring("2027-01-15,Sparplan,-100.00,Girokonto,Other,"));
+
+    REQUIRE(cli({"recurring", "rm", "1"}).code == 0);
+    CHECK_THAT(cli({"tx", "list"}).out, ContainsSubstring("Spotify")); // the bookings stay
+    CHECK(cli({"recurring", "show", "1"}).code == 1);
+}
+
 TEST_CASE("cli: custom import profile", "[cli][import]") {
     Cli cli;
     auto r = cli({"import", "profile", "add", "mybank", "--delimiter", ",", "--decimal", ".",

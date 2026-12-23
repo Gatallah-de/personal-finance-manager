@@ -53,6 +53,9 @@ void register_import_commands(CLI::App& app, Context& context);
 void register_config_commands(CLI::App& app, Context& context);
 void register_rule_commands(CLI::App& app, Context& context);
 void register_report_and_budget_commands(CLI::App& app, Context& context);
+void register_recurring_commands(CLI::App& app, Context& context);
+/// Links new bookings to recurring payments and hints at newly detected ones.
+void print_recurring_after_import(Context& context);
 
 /// Prints budget warnings (80 % or more used) for the months, optionally for one category.
 void print_budget_warnings(Context& context, const std::set<app::Month>& months,
