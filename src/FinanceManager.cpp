@@ -1,5 +1,6 @@
 #include "FinanceManager.h"
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 
 void FinanceManager::addTransaction(const Transaction& t) {
@@ -31,6 +32,7 @@ double FinanceManager::calculateBalance() const {
 
 void FinanceManager::saveToFile(const std::string& filename) const {
     std::ofstream file(filename);
+    file << std::fixed << std::setprecision(2);
     for (const auto& t : transactions) {
         file << t.getType() << "," << t.getCategory() << "," << t.getAmount() << "," << t.getDate() << "\n";
     }

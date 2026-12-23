@@ -1,4 +1,5 @@
 #include "FinanceManager.h"
+#include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -65,7 +66,7 @@ int main() {
         } else if (choice == 2) {
             manager.listTransactions();
         } else if (choice == 3) {
-            std::cout << "Current balance: " << manager.calculateBalance() << " EUR\n";
+            std::cout << "Current balance: " << std::fixed << std::setprecision(2) << manager.calculateBalance() << " EUR\n";
         } else if (choice == 4) {
             break;
         } else {
