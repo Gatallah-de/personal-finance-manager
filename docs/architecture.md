@@ -1,0 +1,77 @@
+# Architecture
+
+`finance` is a single binary. Without arguments it opens the terminal UI (FTXUI);
+with a subcommand it is a scriptable CLI (`finance import …`, `finance report --month 2026-06`).
+Both front ends are thin layers over one library.
+
+```
+           ┌──────────────┐    ┌──────────────┐
+           │  cli (CLI11) │    │  tui (FTXUI) │     parsing and rendering only
+           └──────┬───────┘    └──────┬───────┘
+                  └────────┬──────────┘
+                    ┌──────▼──────┐
+                    │     app     │   use cases: import, reports, budgets, recurring, transactions
+                    └──┬───────┬──┘
+              ┌────────▼─┐   ┌─▼─────────┐
+              │   core   │   │  storage  │
+              └──────────┘   └───────────┘
+```
+
+| Module | Responsibility | Depends on |
+|---|---|---|
+| `core` | Pure logic, no I/O: `Money` (int64 cents), dates (`<chrono>`), CSV reader, import profiles, duplicate fingerprints, rule matching, recurring detection, budget evaluation | — |
+| `storage` | RAII SQLite wrapper, migrations (`PRAGMA user_version`), repositories, FTS5 search | core, SQLite |
+| `app` | One service per use case; each runs in a single database transaction | core, storage |
+| `cli` | Subcommands and output formatting (table / CSV) | app, CLI11 |
+| `tui` | Screens and view-models | app, FTXUI |
+
+## Conventions
+
+- **Money** is a signed `int64_t` number of cents. Expenses are negative. Floating point is never used for amounts.
+- **Dates** are stored as ISO `YYYY-MM-DD` text; months as `YYYY-MM`.
+- **Database** lives in `%APPDATA%\finance\finance.db` (Windows) or `$XDG_DATA_HOME/finance/finance.db` (Linux); `--db` overrides.
+- **Dependencies** are fetched by CMake (`cmake/Dependencies.cmake`), pinned to exact releases and verified by hash.
+
+## Database schema (target)
+
+```sql
+accounts        (id, name UNIQUE, iban, currency DEFAULT 'EUR', created_at)
+categories      (id, name UNIQUE, parent_id NULL, kind IN ('expense','income','transfer'))
+transactions    (id, account_id, booking_date, value_date, amount_cents, payee, purpose,
+                 counterparty_iban, notes, category_id NULL,
+                 category_source IN ('none','rule','manual'), rule_id NULL, recurring_id NULL,
+                 import_batch_id NULL, fingerprint, created_at, updated_at,
+                 UNIQUE(account_id, fingerprint))
+transactions_fts  FTS5(payee, purpose, notes) kept in sync by triggers
+import_profiles (id, name UNIQUE, builtin, encoding, delimiter, quote, skip_lines, date_format,
+                 decimal_sep, thousands_sep, column mapping by header name, negate_amount)
+import_batches  (id, account_id, profile_id, file_name, file_sha256, imported_at,
+                 rows_total, rows_imported, rows_duplicate)
+rules           (id, priority, enabled, field, match_type IN ('contains','equals','regex'),
+                 pattern, amount_min_cents, amount_max_cents, account_id NULL, category_id)
+budgets         (id, category_id, amount_cents, valid_from 'YYYY-MM', UNIQUE(category_id, valid_from))
+recurring       (id, name, account_id, category_id, amount_cents, tolerance_cents, payee_pattern,
+                 frequency IN ('weekly','monthly','quarterly','yearly'), anchor_date, next_due,
+                 auto_create, active)
+settings        (key PRIMARY KEY, value)
+```
+
+- **Duplicate detection:** `fingerprint` hashes account, booking date, amount and normalised
+  payee/purpose, plus an occurrence counter for identical rows on the same day. Re-importing an
+  overlapping export adds nothing; two genuine identical purchases on one day are both kept.
+- **Categories:** a manually set category is never overwritten by rules.
+- **Budgets:** the amount for a month is the row with the latest `valid_from` not after that month.
+- **Recurring detection:** groups by normalised payee and proposes series with at least three
+  occurrences, regular spacing and similar amounts; the user confirms them.
+
+## Milestones
+
+| | Scope |
+|---|---|
+| M0 | Repository hygiene, CMake skeleton, dependencies, CI on Linux, Windows (MSVC) and MSYS2 |
+| M1 | Core types, SQLite storage, migrations, accounts/categories/transactions, CLI add/edit/delete/list/search |
+| M2 | CSV import: configurable profiles, bank presets, encodings, duplicate detection, undo |
+| M3 | Rule-based categorisation |
+| M4 | Terminal UI: transactions, search, editing, import wizard, rules editor |
+| M5 | Budgets and reports (tables, bar charts, CSV export) |
+| M6 | Recurring transactions and detection; release binaries |
