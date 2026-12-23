@@ -40,6 +40,71 @@ std::optional<Date> parse_iso_date(std::string_view text) {
     return date;
 }
 
+std::optional<Date> parse_date(std::string_view text, std::string_view format) {
+    text = trim(text);
+    int y = -1;
+    int m = -1;
+    int d = -1;
+    std::size_t pos = 0;
+    // Reads between min_digits and max_digits digits at pos.
+    const auto read_number = [&](std::size_t min_digits, std::size_t max_digits) -> int {
+        std::size_t count = 0;
+        int value = 0;
+        while (pos < text.size() && count < max_digits && text[pos] >= '0' && text[pos] <= '9') {
+            value = value * 10 + (text[pos] - '0');
+            ++pos;
+            ++count;
+        }
+        return count >= min_digits ? value : -1;
+    };
+
+    for (std::size_t f = 0; f < format.size(); ++f) {
+        if (format[f] == '%' && f + 1 < format.size()) {
+            const char spec = format[++f];
+            const std::size_t start = pos;
+            switch (spec) {
+            case 'd':
+                d = read_number(1, 2);
+                break;
+            case 'm':
+                m = read_number(1, 2);
+                break;
+            case 'Y':
+                y = pos + 4 <= text.size() ? read_number(4, 4) : -1;
+                break;
+            case 'y':
+                y = read_number(2, 4);
+                if (pos - start == 2) {
+                    y += 2000;
+                } else if (pos - start != 4) {
+                    y = -1;
+                }
+                break;
+            default:
+                return std::nullopt;
+            }
+            if ((spec == 'd' && d < 0) || (spec == 'm' && m < 0) ||
+                ((spec == 'Y' || spec == 'y') && y < 0)) {
+                return std::nullopt;
+            }
+        } else {
+            if (pos >= text.size() || text[pos] != format[f]) {
+                return std::nullopt;
+            }
+            ++pos;
+        }
+    }
+    if (pos != text.size() || y < 0 || m < 0 || d < 0) {
+        return std::nullopt;
+    }
+    const Date date{std::chrono::year{y}, std::chrono::month{static_cast<unsigned>(m)},
+                    std::chrono::day{static_cast<unsigned>(d)}};
+    if (!date.ok()) {
+        return std::nullopt;
+    }
+    return date;
+}
+
 std::string format_iso_date(Date date) {
     return std::format("{:04}-{:02}-{:02}", static_cast<int>(date.year()),
                        static_cast<unsigned>(date.month()), static_cast<unsigned>(date.day()));

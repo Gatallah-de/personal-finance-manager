@@ -10,7 +10,8 @@ namespace {
 
 constexpr std::string_view kColumns =
     "id, account_id, booking_date, value_date, amount_cents, payee, purpose, "
-    "counterparty_iban, notes, category_id, category_source, fingerprint";
+    "counterparty_iban, notes, category_id, category_source, bank_category, booking_text, "
+    "import_batch_id, fingerprint";
 
 core::Date read_date(const std::string& text) {
     const auto date = core::parse_iso_date(text);
@@ -39,7 +40,10 @@ core::Transaction read_transaction(const Statement& row) {
         throw DatabaseError("invalid category source in database: " + row.column_text(10), 0);
     }
     t.category_source = *source;
-    t.fingerprint = row.column_optional_text(11);
+    t.bank_category = row.column_text(11);
+    t.booking_text = row.column_text(12);
+    t.import_batch_id = row.column_optional_int64(13);
+    t.fingerprint = row.column_optional_text(14);
     return t;
 }
 
@@ -50,7 +54,7 @@ std::optional<std::string> optional_date(const std::optional<core::Date>& date) 
     return core::format_iso_date(*date);
 }
 
-// Binds the 11 data columns (everything except id) starting at parameter 1.
+// Binds the 14 data columns (everything except id) starting at parameter 1.
 void bind_fields(Statement& statement, const core::Transaction& t) {
     statement.bind(1, t.account_id)
         .bind(2, core::format_iso_date(t.booking_date))
@@ -62,7 +66,10 @@ void bind_fields(Statement& statement, const core::Transaction& t) {
         .bind(8, t.notes)
         .bind(9, t.category_id)
         .bind(10, core::to_string(t.category_source))
-        .bind(11, t.fingerprint);
+        .bind(11, t.bank_category)
+        .bind(12, t.booking_text)
+        .bind(13, t.import_batch_id)
+        .bind(14, t.fingerprint);
 }
 
 } // namespace
@@ -71,8 +78,9 @@ core::Id TransactionRepository::insert(const core::Transaction& transaction) {
     auto statement = db_.prepare(R"sql(
         INSERT INTO transactions (account_id, booking_date, value_date, amount_cents, payee,
                                   purpose, counterparty_iban, notes, category_id,
-                                  category_source, fingerprint)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?))sql");
+                                  category_source, bank_category, booking_text,
+                                  import_batch_id, fingerprint)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?))sql");
     bind_fields(statement, transaction);
     statement.run();
     return db_.last_insert_rowid();
@@ -83,11 +91,12 @@ void TransactionRepository::update(const core::Transaction& transaction) {
         UPDATE transactions
            SET account_id = ?, booking_date = ?, value_date = ?, amount_cents = ?, payee = ?,
                purpose = ?, counterparty_iban = ?, notes = ?, category_id = ?,
-               category_source = ?, fingerprint = ?,
+               category_source = ?, bank_category = ?, booking_text = ?,
+               import_batch_id = ?, fingerprint = ?,
                updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
          WHERE id = ?)sql");
     bind_fields(statement, transaction);
-    statement.bind(12, transaction.id);
+    statement.bind(15, transaction.id);
     statement.run();
 }
 

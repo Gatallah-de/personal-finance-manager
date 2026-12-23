@@ -8,10 +8,15 @@ include(EmbedMigrations)
 finance_embed_migrations(${CMAKE_CURRENT_BINARY_DIR}/generated/migrations_embedded.cpp)
 
 add_library(finance_core STATIC
+    core/csv_reader.cpp
     core/csv_writer.cpp
     core/date.cpp
+    core/encoding.cpp
     core/iban.cpp
+    core/import_profile.cpp
     core/money.cpp
+    core/sha256.cpp
+    core/statement.cpp
     core/text.cpp
     core/types.cpp
     core/version.cpp)
@@ -23,7 +28,9 @@ add_library(finance_storage STATIC
     storage/account_repository.cpp
     storage/category_repository.cpp
     storage/database.cpp
+    storage/import_repository.cpp
     storage/migrations.cpp
+    storage/settings_repository.cpp
     storage/sqlite_info.cpp
     storage/transaction_repository.cpp
     ${CMAKE_CURRENT_BINARY_DIR}/generated/migrations_embedded.cpp)
@@ -34,6 +41,8 @@ target_link_libraries(finance_storage PUBLIC finance_core PRIVATE SQLite::SQLite
 finance_set_warnings(finance_storage)
 
 add_library(finance_app STATIC
+    app/config.cpp
+    app/importer.cpp
     app/ledger.cpp
     app/open.cpp
     app/paths.cpp)
@@ -49,6 +58,7 @@ finance_set_warnings(finance_tui)
 add_library(finance_cli STATIC
     cli/cli.cpp
     cli/commands_accounts.cpp
+    cli/commands_import.cpp
     cli/commands_transactions.cpp
     cli/table.cpp)
 target_include_directories(finance_cli PUBLIC cli/include)

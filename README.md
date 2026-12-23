@@ -7,8 +7,8 @@ exports, categorises transactions with editable rules, tracks monthly budgets an
 payments, and shows reports both in an interactive terminal UI and through a scriptable CLI.
 Your data stays in a single SQLite file on your machine.
 
-> **Status: early development (milestone M1 of M6).** Accounts, categories and transactions
-> work from the command line; bank import, rules, the terminal UI, budgets and reports follow
+> **Status: early development (milestone M2 of M6).** Accounts, categories, transactions and
+> bank CSV import work from the command line; rules, the terminal UI, budgets and reports follow
 > milestone by milestone (see [Roadmap](#roadmap)).
 > The original console app this project started from is preserved at tag
 > [`v0.1-legacy`](https://github.com/Gatallah-de/personal-finance-manager/tree/v0.1-legacy).
@@ -37,6 +37,53 @@ finance tx delete 2
 finance category list
 finance account list                         # with balances
 finance info                                 # database location and summary
+```
+
+### Importing bank exports
+
+```bash
+finance config set own-names "Max Mustermann"   # transfers to yourself are not income/expense
+finance import Umsaetze.csv --dry-run -v        # preview every row, save nothing
+finance import Umsaetze.csv                     # format and account are detected
+finance import list
+finance import undo                             # removes the latest import again
+finance category mappings                       # bank categories -> your categories
+finance category map sparkasse "Wohnen" Rent    # also re-categorises earlier imports
+```
+
+- **Duplicates:** importing the same or an overlapping export again adds nothing. Two genuine
+  identical purchases on the same day are both kept. Pending ("vorgemerkt") rows are skipped
+  until they are booked; zero-amount statement rows are skipped.
+- **Account:** chosen by the IBAN in the file, or the only account; otherwise use `--account`.
+  A file whose IBAN differs from the chosen account's is refused.
+- **Categories:** the bank's own category (Sparkasse "Kategorie") is mapped onto your
+  categories, so no duplicates like "Groceries" next to "Lebensmittel und Drogerie" appear.
+  Unknown bank categories are listed after the import; map them once and they apply to past
+  and future imports. A category you set by hand is never overwritten. Built-in Sparkasse
+  mapping: Lebensmittel und Drogerie → Groceries, Freizeit und Unterhaltung → Entertainment,
+  Einkäufe → Shopping, Telekommunikation → Phone & Internet, Mobilität → Transport,
+  Gesundheit und Wellness → Health, Absicherung und Vorsorge → Insurance, Steuern und
+  Gebühren → Fees, Einkommen → Other income, Sonstiges → Other, Bargeld → Cash deposits (a
+  transfer, neither income nor expense); "nicht relevant" and "nicht zugeordnet" stay
+  uncategorised. Rules (M3) will take
+  precedence over bank categories.
+- **PayPal:** for Sparkasse PayPal debits the real merchant ("Ihr Einkauf bei Spotify AB")
+  becomes the payee.
+- **Encoding:** UTF-8 and Windows-1252 are detected automatically.
+
+| Profile | Bank / format | Status |
+|---|---|---|
+| `sparkasse` | Sparkasse, CSV-CAMT V2 | verified against a real export |
+| `ing` | ING Deutschland, Umsatzanzeige | **unverified**: built from public documentation |
+| `dkb` | DKB, new banking (since 2023) | **unverified**: built from public documentation |
+
+If you use ING or DKB, please check a `--dry-run` import and open an issue if columns are
+wrong. Other banks: define a profile by header names, e.g.
+
+```bash
+finance import profile add mybank --delimiter , --decimal . --thousands "" \
+    --date-format %Y-%m-%d --col-date Date --col-amount Amount --col-payee Name --col-purpose Memo
+finance import profile show mybank
 ```
 
 Amounts may be typed as `12.50`, `12,50` or `1.234,56`; ambiguous input such as `1.234` is
@@ -87,7 +134,7 @@ The MinGW build is linked statically, so `finance.exe` runs from any shell.
 |---|---|---|
 | M0 | Repository setup, CMake skeleton, CI | ✅ |
 | M1 | Core types, SQLite storage, transactions CLI | ✅ |
-| M2 | Bank CSV import with presets and duplicate detection | |
+| M2 | Bank CSV import with presets and duplicate detection | ✅ |
 | M3 | Rule-based categorisation | |
 | M4 | Interactive terminal UI | |
 | M5 | Budgets and reports | |

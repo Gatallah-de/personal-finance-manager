@@ -45,6 +45,52 @@ std::string to_upper_ascii(std::string_view text) {
     return out;
 }
 
+std::string fold_case(std::string_view text) {
+    std::string out(text);
+    for (std::size_t i = 0; i < out.size(); ++i) {
+        const auto c = static_cast<unsigned char>(out[i]);
+        if (c >= 'A' && c <= 'Z') {
+            out[i] = static_cast<char>(c - 'A' + 'a');
+        } else if (c == 0xC3 && i + 1 < out.size()) {
+            // U+00C0..U+00DE are encoded C3 80..C3 9E; lower case is +0x20 (C3 A0..C3 BE),
+            // except U+00D7 MULTIPLICATION SIGN (C3 97).
+            const auto next = static_cast<unsigned char>(out[i + 1]);
+            if (next >= 0x80 && next <= 0x9E && next != 0x97) {
+                out[i + 1] = static_cast<char>(next + 0x20);
+            }
+            ++i;
+        }
+    }
+    return out;
+}
+
+std::string normalize_spaces(std::string_view text) {
+    text = trim(text);
+    std::string out;
+    out.reserve(text.size());
+    bool in_space = false;
+    for (const char c : text) {
+        if (c == ' ' || c == '\t') {
+            in_space = true;
+            continue;
+        }
+        if (in_space) {
+            out += ' ';
+            in_space = false;
+        }
+        out += c;
+    }
+    return out;
+}
+
+std::size_t find_folded(std::string_view text, std::string_view needle) noexcept {
+    try {
+        return fold_case(text).find(fold_case(needle));
+    } catch (...) { // allocation failure
+        return std::string_view::npos;
+    }
+}
+
 std::size_t utf8_width(std::string_view text) noexcept {
     std::size_t width = 0;
     for (const char c : text) {

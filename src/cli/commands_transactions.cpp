@@ -183,6 +183,15 @@ void register_show(CLI::App& tx, Context& context) {
         if (!t.counterparty_iban.empty()) {
             out << "iban           " << t.counterparty_iban << '\n';
         }
+        if (!t.booking_text.empty()) {
+            out << "booking text   " << t.booking_text << '\n';
+        }
+        if (!t.bank_category.empty()) {
+            out << "bank category  " << t.bank_category << '\n';
+        }
+        if (t.import_batch_id) {
+            out << "import         #" << *t.import_batch_id << '\n';
+        }
         out << "category       " << names.category(t.category_id);
         if (t.category_id) {
             out << " (" << core::to_string(t.category_source) << ')';

@@ -38,6 +38,20 @@ app::Ledger& Context::ledger() {
     return *ledger_;
 }
 
+app::ImportService& Context::importer() {
+    if (!importer_) {
+        importer_.emplace(database());
+    }
+    return *importer_;
+}
+
+app::Config& Context::config() {
+    if (!config_) {
+        config_.emplace(database());
+    }
+    return *config_;
+}
+
 // --- Shared helpers ---------------------------------------------------------------------
 
 core::Money parse_amount_argument(const std::string& text) {
@@ -77,6 +91,8 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
     register_account_commands(app, context);
     register_category_commands(app, context);
     register_transaction_commands(app, context);
+    register_import_commands(app, context);
+    register_config_commands(app, context);
 
     std::vector<const char*> argv{"finance"};
     for (const auto& arg : args) {

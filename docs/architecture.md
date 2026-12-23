@@ -37,21 +37,24 @@ Both front ends are thin layers over one library.
 Migrations live in `resources/migrations/NNNN_name.sql`, are embedded into the binary at build
 time and are applied in order on startup (`PRAGMA user_version` records the current version).
 A database written by a newer version of the program is refused rather than modified.
-All tables except the FTS index are `STRICT`. Implemented so far: `0001_init` (everything
-below except `import_profiles`, which arrives with the import feature in M2) and
-`0002_default_categories`.
+All tables except the FTS index are `STRICT`. Implemented so far: `0001_init`,
+`0002_default_categories`, `0003_import` (rebuilds `transactions` with the bank fields; adds
+`import_profiles` and `bank_categories`) and `0004_sparkasse_categories` (default mapping of
+Sparkasse categories).
 
 ```sql
 accounts        (id, name UNIQUE, iban, currency DEFAULT 'EUR', created_at)
 categories      (id, name UNIQUE, parent_id NULL, kind IN ('expense','income','transfer'))
 transactions    (id, account_id, booking_date, value_date, amount_cents, payee, purpose,
-                 counterparty_iban, notes, category_id NULL,
-                 category_source IN ('none','rule','manual'), rule_id NULL, recurring_id NULL,
+                 counterparty_iban, bank_category, booking_text, notes, category_id NULL,
+                 category_source IN ('none','rule','import','manual'), rule_id NULL, recurring_id NULL,
                  import_batch_id NULL, fingerprint, created_at, updated_at,
                  UNIQUE(account_id, fingerprint))
 transactions_fts  FTS5(payee, purpose, notes) kept in sync by triggers
-import_profiles (M2) (id, name UNIQUE, builtin, encoding, delimiter, quote, skip_lines, date_format,
-                 decimal_sep, thousands_sep, column mapping by header name, negate_amount)
+import_profiles (name PRIMARY KEY, label, encoding, delimiter, quote, date_format, decimal_sep,
+                 thousands_sep, col_* column names by header, pending_marker)
+                 -- user-defined only; built-in presets live in code
+bank_categories (profile, name, category_id NULL, ignored, PRIMARY KEY(profile, name))
 import_batches  (id, account_id, profile, file_name, file_sha256, imported_at,
                  rows_total, rows_imported, rows_duplicate)
 rules           (id, priority, enabled, field, match_type IN ('contains','equals','regex'),
@@ -63,10 +66,16 @@ recurring       (id, name, account_id, category_id, amount_cents, tolerance_cent
 settings        (key PRIMARY KEY, value)
 ```
 
-- **Duplicate detection:** `fingerprint` hashes account, booking date, amount and normalised
-  payee/purpose, plus an occurrence counter for identical rows on the same day. Re-importing an
+- **Duplicate detection:** `fingerprint` hashes booking date, amount and normalised (case- and
+  space-insensitive) payee/purpose, plus an occurrence counter for identical rows in one file;
+  it is unique per account. Re-importing an
   overlapping export adds nothing; two genuine identical purchases on one day are both kept.
-- **Categories:** a manually set category is never overwritten by rules. A CHECK constraint
+- **Import flow:** decode (UTF-8 / Windows-1252) → parse CSV → locate header → map columns by
+  profile → skip pending and zero rows → fingerprint → enrich (PayPal merchant, booking text as
+  payee fallback) → categorise (own transfer → `Transfer`; else bank category mapping, source
+  `import`) → insert, all in one SQLite transaction tied to an `import_batches` row so
+  `import undo` can remove it. A dry run rolls the transaction back.
+- **Categories:** a manually set category is never overwritten by rules or bank mappings. A CHECK constraint
   keeps `category_id` and `category_source` consistent, and deleting a category leaves its
   transactions uncategorised.
 - **Search:** FTS5 with `unicode61 remove_diacritics 2`, so "backerei" finds "Bäckerei"; user

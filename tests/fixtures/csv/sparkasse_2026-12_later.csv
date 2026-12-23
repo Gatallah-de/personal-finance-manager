@@ -1,0 +1,9 @@
+Auftragskonto;Buchungstag;Valutadatum;Buchungstext;Verwendungszweck;Glaeubiger ID;Mandatsreferenz;Kundenreferenz (End-to-End);Sammlerreferenz;Lastschrift Ursprungsbetrag;Auslagenersatz Ruecklastschrift;Beguenstigter/Zahlungspflichtiger;Kontonummer/IBAN;BIC (SWIFT-Code);Betrag;Waehrung;Info;Kategorie
+DE89370400440532013000;09.12.26;09.12.26;KARTENZAHLUNG;2026-12-09T07:30 Debitk.0 2030-12;;;;;;;Bäckerei Schäfer;DE00000000000000000005;AAAADEAAXXX;-3,20;EUR;Umsatz gebucht;Lebensmittel und Drogerie;
+DE89370400440532013000;09.12.26;09.12.26;KARTENZAHLUNG;2026-12-09T07:30 Debitk.0 2030-12;;;;;;;Bäckerei Schäfer;DE00000000000000000005;AAAADEAAXXX;-3,20;EUR;Umsatz gebucht;Lebensmittel und Drogerie;
+DE89370400440532013000;10.12.26;10.12.26;DAUERAUFTRAG;Miete Dezember;;;;;;;Hausverwaltung Muster;DE00000000000000000006;AAAADEAAXXX;-1.234,56;EUR;Umsatz gebucht;Wohnen;
+DE89370400440532013000;11.12.26;11.12.26;ABSCHLUSS;Entgelt Kontofuehrung;;;;;;;;;;-4,95;EUR;Umsatz gebucht;nicht relevant;
+DE89370400440532013000;12.12.26;12.12.26;KARTENZAHLUNG;2026-12-12T15:00 Debitk.0 2030-12;;;;;;;Café Krümel;DE00000000000000000007;AAAADEAAXXX;-6,80;EUR;Umsatz gebucht;Freizeit und Unterhaltung;
+DE89370400440532013000;12.12.26;12.12.26;GUTSCHR. UEBERWEISUNG;Umbuchung;;;;;;;Max Mustermann;LU00000000000000000004;AAAALULLXXX;200,00;EUR;Umsatz gebucht;Sonstiges;
+DE89370400440532013000;13.12.26;13.12.26;KARTENZAHLUNG;2026-12-13T11:00 Debitk.0 2030-12;;;;;;;dm-drogerie markt;DE00000000000000000008;AAAADEAAXXX;-12,35;EUR;Umsatz gebucht;Lebensmittel und Drogerie;
+DE89370400440532013000;14.12.26;14.12.26;LASTSCHRIFT;Monatsbeitrag;;;;;;;FitnessStudio GmbH;DE00000000000000000009;AAAADEAAXXX;-29,90;EUR;Umsatz gebucht;Freizeit und Unterhaltung;
