@@ -170,13 +170,15 @@ ComponentDecorator closes_on_escape(bool* shown) {
 
 struct State {
     State(storage::Database& db, std::function<void()> quit_action)
-        : tx(db), form(db), wizard(db), rules(db), reports(db), quit(std::move(quit_action)) {}
+        : tx(db), form(db), wizard(db), rules(db), reports(db), recurring(db),
+          quit(std::move(quit_action)) {}
 
     TransactionListModel tx;
     TransactionForm form;
     ImportWizard wizard;
     RulesModel rules;
     ReportsModel reports;
+    RecurringModel recurring;
     std::function<void()> quit;
 
     int tab = 0;
@@ -200,6 +202,10 @@ struct State {
     // Reports
     bool show_budget = false;
 
+    // Recurring
+    bool show_recurring_form = false;
+    bool show_recurring_delete = false;
+
     void switch_tab(int index) {
         tab = index;
         if (index == 0) {
@@ -208,8 +214,10 @@ struct State {
             wizard.reload_choices();
         } else if (index == 2) {
             rules.reload();
-        } else {
+        } else if (index == 3) {
             reports.reload();
+        } else {
+            recurring.reload();
         }
     }
 
@@ -231,8 +239,10 @@ struct State {
             return wizard.status;
         case 2:
             return rules.status;
-        default:
+        case 3:
             return reports.status;
+        default:
+            return recurring.status;
         }
     }
 
@@ -246,7 +256,7 @@ struct State {
             show_help = true;
             return true;
         }
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < 5; ++i) {
             if (event == Event::Character(static_cast<char>('1' + i))) {
                 switch_tab(i);
                 return true;
@@ -820,13 +830,16 @@ Element reports_view(const State& state) {
     }
     Elements trend = {text("12 months") | bold};
     for (const auto& m : model.trend()) {
-        auto row = hbox({text(app::format_month(m.month)) | size(WIDTH, EQUAL, 9),
-                         bar_element(magnitude(m.summary.income), trend_max, 20, Color::Green),
-                         right(model.amount(m.summary.income), 12), text("  "),
-                         bar_element(magnitude(m.summary.expenses), trend_max, 20, Color::Red),
-                         right(model.amount(m.summary.expenses), 12),
-                         right(model.amount(m.summary.net()), 12) | bold});
-        trend.push_back(m.month == o.month ? row | inverted : row);
+        auto label = text(app::format_month(m.month));
+        if (m.month == o.month) {
+            label = label | inverted | bold;
+        }
+        trend.push_back(hbox({label, text("  "),
+                              bar_element(magnitude(m.summary.income), trend_max, 20, Color::Green),
+                              right(model.amount(m.summary.income), 12), text("  "),
+                              bar_element(magnitude(m.summary.expenses), trend_max, 20, Color::Red),
+                              right(model.amount(m.summary.expenses), 12),
+                              right(model.amount(m.summary.net()), 12) | bold}));
     }
 
     return vbox({
@@ -869,6 +882,155 @@ Component reports_tab(const std::shared_ptr<State>& s) {
     return view;
 }
 
+// --- Recurring tab --------------------------------------------------------------------------
+
+Component recurring_form(const std::shared_ptr<State>& s) {
+    auto& r = s->recurring;
+    auto save = [s] {
+        if (s->recurring.save()) {
+            s->show_recurring_form = false;
+        }
+    };
+    auto name = Input(&r.name, line_input("e.g. Miete, Spotify", {}, save));
+    auto amount = Input(&r.amount, line_input("negative for payments, e.g. -9,99", {}, save));
+    auto frequency = Toggle(&RecurringModel::frequency_choices(), &r.frequency_index);
+    auto start = Input(&r.start, line_input("first due date YYYY-MM-DD", {}, save));
+    auto payee = Input(&r.payee, line_input("text in the bank's payee (default: name)", {}, save));
+    auto tolerance = Input(&r.tolerance, line_input("allowed difference, e.g. 1,00", {}, save));
+    auto category = Dropdown(&r.category_choices(), &r.category_index);
+    auto auto_create = Checkbox("book automatically when due", &r.auto_create);
+    auto buttons = Container::Horizontal({
+        button("Save", save),
+        button("Cancel", [s] { s->show_recurring_form = false; }),
+    });
+    auto form = Container::Vertical(
+        {name, amount, frequency, start, payee, tolerance, category, auto_create, buttons});
+    return Renderer(form,
+                    [s, name, amount, frequency, start, payee, tolerance, category, auto_create,
+                     buttons] {
+                        return dialog(s->recurring.editing() ? "Edit recurring payment"
+                                                             : "New recurring payment",
+                                      vbox({
+                                          labelled("Name", name->Render()),
+                                          labelled("Amount", amount->Render()),
+                                          labelled("Every", frequency->Render()),
+                                          labelled("Starts", start->Render()),
+                                          labelled("Payee", payee->Render()),
+                                          labelled("Tolerance", tolerance->Render()),
+                                          labelled("Category", category->Render()),
+                                          labelled("", auto_create->Render()),
+                                          separator(),
+                                          hbox({buttons->Render(), filler(),
+                                                text("Enter save  Esc cancel") | dim}),
+                                          status_line(s->recurring.status),
+                                      }));
+                    }) |
+           closes_on_escape(&s->show_recurring_form);
+}
+
+Component recurring_delete_dialog(const std::shared_ptr<State>& s) {
+    auto buttons = Container::Horizontal({
+        button("Delete",
+               [s] {
+                   s->show_recurring_delete = false;
+                   s->recurring.remove_selected();
+               }),
+        button("Keep", [s] { s->show_recurring_delete = false; }),
+    });
+    return Renderer(buttons,
+                    [s, buttons] {
+                        return dialog("Delete recurring payment?",
+                                      vbox({text("Its bookings stay; they are only unlinked."),
+                                            separator(), buttons->Render()}));
+                    }) |
+           closes_on_escape(&s->show_recurring_delete);
+}
+
+Component recurring_tab(const std::shared_ptr<State>& s) {
+    auto edit = [s] {
+        if (s->recurring.selected_is_suggestion()) {
+            s->recurring.accept_selected();
+        } else if (s->recurring.start_edit()) {
+            s->show_recurring_form = true;
+        }
+    };
+    auto list = list_view(
+        &s->recurring.lines(), &s->recurring.selected,
+        [s](int index, bool selected, bool focused) {
+            const auto i = static_cast<std::size_t>(index);
+            auto element = text(s->recurring.lines()[i]);
+            if (i >= s->recurring.payment_count()) {
+                element |= color(Color::Cyan);
+            } else if (s->recurring.lines()[i].find("paused") != std::string::npos) {
+                element |= dim;
+            }
+            return highlight(element, selected, focused);
+        },
+        edit);
+    list |= CatchEvent([s, edit](const Event& event) {
+        if (event == Event::Character('n')) {
+            s->recurring.start_new();
+            s->show_recurring_form = true;
+            return true;
+        }
+        if (event == Event::Character('e')) {
+            edit();
+            return true;
+        }
+        if (event == Event::Character('a')) {
+            s->recurring.accept_selected();
+            return true;
+        }
+        if (event == Event::Character('d') || event == Event::Delete) {
+            if (!s->recurring.selected_is_suggestion() && s->recurring.payment_count() > 0) {
+                s->show_recurring_delete = true;
+            }
+            return true;
+        }
+        if (event == Event::Character(' ')) {
+            s->recurring.toggle_selected();
+            return true;
+        }
+        if (event == Event::Character('r')) {
+            s->recurring.reload();
+            return true;
+        }
+        return s->global_key(event);
+    });
+
+    auto tab = Renderer(list, [s, list] {
+        Elements upcoming;
+        for (const auto& line : s->recurring.upcoming_lines()) {
+            upcoming.push_back(text(line));
+        }
+        if (upcoming.empty()) {
+            upcoming.push_back(text("Nothing due.") | dim);
+        }
+        return vbox({
+            text(s->recurring.summary()) | dim,
+            separator(),
+            text("ID   Name                          Amount  Every     Next due    Category"
+                 "          Booked") |
+                dim,
+            s->recurring.lines().empty()
+                ? text("No recurring payments. Press n to add one; import bank exports to get "
+                       "suggestions.") |
+                      dim | flex
+                : list->Render() | vscroll_indicator | yframe | flex,
+            separator(),
+            text("Next 30 days") | bold,
+            vbox(std::move(upcoming)) | size(HEIGHT, LESS_THAN, 10),
+            separator(),
+            hbox({filler(),
+                  text("Enter/e edit  a add suggestion  n new  Space pause  d delete  ? help") |
+                      dim}),
+        });
+    });
+    tab |= Modal(recurring_form(s), &s->show_recurring_form);
+    tab |= Modal(recurring_delete_dialog(s), &s->show_recurring_delete);
+    return tab;
+}
+
 // --- Help and frame -------------------------------------------------------------------------
 
 Component help_dialog(const std::shared_ptr<State>& s) {
@@ -878,9 +1040,11 @@ Component help_dialog(const std::shared_ptr<State>& s) {
                         return dialog(
                             "Keys",
                             vbox({
-                                text("1-4 / F1-F4        switch tab"),
+                                text("1-5 / F1-F5        switch tab"),
                                 text("Left/Right or [ ]  previous/next month (reports)"),
                                 text("b                  set a budget (reports)"),
+                                text("a                  add a suggested payment (recurring)"),
+                                text("Space              pause/resume (recurring), on/off (rules)"),
                                 text("Arrows, PgUp/PgDn  move;  Tab  next field"),
                                 text("Enter / e          edit the selected entry"),
                                 text("n                  new transaction / rule"),
@@ -904,11 +1068,12 @@ Component make_app(storage::Database& db, std::function<void()> quit) {
     auto s = std::make_shared<State>(db, std::move(quit));
     s->tx.reload();
 
-    auto tabs =
-        Container::Tab({transactions_tab(s), import_tab(s), rules_tab(s), reports_tab(s)}, &s->tab);
+    auto tabs = Container::Tab(
+        {transactions_tab(s), import_tab(s), rules_tab(s), reports_tab(s), recurring_tab(s)},
+        &s->tab);
     tabs |= CatchEvent([s](const Event& event) {
-        const Event keys[] = {Event::F1, Event::F2, Event::F3, Event::F4};
-        for (int i = 0; i < 4; ++i) {
+        const Event keys[] = {Event::F1, Event::F2, Event::F3, Event::F4, Event::F5};
+        for (int i = 0; i < 5; ++i) {
             if (event == keys[i]) {
                 s->switch_tab(i);
                 return true;
@@ -918,10 +1083,11 @@ Component make_app(storage::Database& db, std::function<void()> quit) {
     });
 
     auto root = Renderer(tabs, [s, tabs] {
-        const char* titles[] = {" 1 Transactions ", " 2 Import ", " 3 Rules ", " 4 Reports "};
+        const char* titles[] = {" 1 Transactions ", " 2 Import ", " 3 Rules ", " 4 Reports ",
+                                " 5 Recurring "};
         Elements header = {text(" finance " + std::string(core::version()) + " ") | bold,
                            separator()};
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < 5; ++i) {
             header.push_back(i == s->tab ? text(titles[i]) | inverted : text(titles[i]));
         }
         header.push_back(filler());
@@ -939,6 +1105,8 @@ Component make_app(storage::Database& db, std::function<void()> quit) {
 }
 
 int run(storage::Database& db) {
+    // Book due auto-create payments first, so the lists show them.
+    RecurringModel(db).run_due();
     auto app = App::Fullscreen();
     auto ui = make_app(db, app.ExitLoopClosure());
     app.Loop(ui);

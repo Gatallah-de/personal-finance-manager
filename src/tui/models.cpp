@@ -8,6 +8,7 @@
 #include <finance/tui/models.hpp>
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <map>
 
@@ -789,6 +790,253 @@ bool ReportsModel::remove_budget() {
     }
     reload();
     return removed;
+}
+
+} // namespace finance::tui
+
+// --- RecurringModel ------------------------------------------------------------------------
+
+namespace finance::tui {
+
+namespace {
+
+const std::array<core::Frequency, 4> kFrequencies = {
+    core::Frequency::Weekly, core::Frequency::Monthly, core::Frequency::Quarterly,
+    core::Frequency::Yearly};
+
+} // namespace
+
+RecurringModel::RecurringModel(storage::Database& db) : db_(db), service_(db), ledger_(db) {}
+
+const std::vector<std::string>& RecurringModel::frequency_choices() {
+    static const std::vector<std::string> choices = {"weekly", "monthly", "quarterly", "yearly"};
+    return choices;
+}
+
+void RecurringModel::set_today(core::Date today) {
+    today_ = today;
+    reload();
+}
+
+core::Date RecurringModel::today() const {
+    return today_.value_or(core::today());
+}
+
+void RecurringModel::reload() {
+    numbers_ = app::Config(db_).number_format();
+    categories_ = {"(none)"};
+    for (const auto& c : ledger_.categories()) {
+        categories_.push_back(c.name);
+    }
+    std::sort(categories_.begin() + 1, categories_.end(),
+              [](const auto& a, const auto& b) { return core::fold_case(a) < core::fold_case(b); });
+
+    payments_.clear();
+    candidates_.clear();
+    upcoming_lines_.clear();
+    std::vector<app::UpcomingPayment> upcoming;
+    const auto now = today();
+    const auto until = core::Date{std::chrono::sys_days{now} + std::chrono::days{30}};
+    guarded(status, [&] {
+        service_.sync();
+        payments_ = service_.list();
+        candidates_ = service_.detect();
+        upcoming = service_.upcoming(now, until);
+    });
+
+    std::map<core::Id, std::string> names;
+    for (const auto& c : ledger_.categories()) {
+        names[c.id] = c.name;
+    }
+    lines_.clear();
+    core::Money monthly_in, monthly_out;
+    for (const auto& v : payments_) {
+        const auto& r = v.recurring;
+        std::string flags = r.auto_create ? "auto" : "";
+        if (!r.active) {
+            flags += flags.empty() ? "paused" : ", paused";
+        } else {
+            (r.amount.is_negative() ? monthly_out : monthly_in) += v.monthly();
+        }
+        lines_.push_back(fit("#" + std::to_string(r.id), 5) + fit(r.name, 24) +
+                         fit(amount_text(r.amount, numbers_), 12, true) + "  " +
+                         fit(std::string(core::to_string(r.frequency)), 10) +
+                         fit(core::format_iso_date(r.next_due), 12) + fit(v.category, 18) +
+                         fit(std::to_string(v.bookings), 6, true) + "  " + flags);
+    }
+    for (const auto& c : candidates_) {
+        lines_.push_back(
+            fit("  +", 5) + fit(c.payee, 24) + fit(amount_text(c.amount, numbers_), 12, true) +
+            "  " + fit(std::string(core::to_string(c.frequency)), 10) +
+            fit(core::format_iso_date(c.next_due), 12) +
+            fit(c.category_id ? names[*c.category_id] : "", 18) +
+            fit(std::to_string(c.transaction_ids.size()), 6, true) + "  suggestion: a to add");
+    }
+    for (const auto& u : upcoming) {
+        const auto& r = u.payment.recurring;
+        upcoming_lines_.push_back(core::format_iso_date(u.date) + "  " + fit(r.name, 24) +
+                                  fit(amount_text(r.amount, numbers_), 12, true) +
+                                  (u.overdue ? (r.auto_create ? "  due" : "  overdue") : ""));
+    }
+    summary_ = std::to_string(payments_.size()) + " recurring, per month " +
+               amount_text(monthly_in, numbers_) + " in, " + amount_text(monthly_out, numbers_) +
+               " out";
+    if (!candidates_.empty()) {
+        summary_ += ", " + std::to_string(candidates_.size()) + " suggestion(s)";
+    }
+    selected = std::clamp(selected, 0, std::max(0, static_cast<int>(lines_.size()) - 1));
+}
+
+bool RecurringModel::selected_is_suggestion() const noexcept {
+    return selected >= static_cast<int>(payments_.size()) &&
+           selected < static_cast<int>(lines_.size());
+}
+
+bool RecurringModel::selected_is_paused() const noexcept {
+    return selected < static_cast<int>(payments_.size()) &&
+           !payments_[static_cast<std::size_t>(selected)].recurring.active;
+}
+
+void RecurringModel::start_new() {
+    reload();
+    editing_.reset();
+    name.clear();
+    amount.clear();
+    frequency_index = 1;
+    start = core::format_iso_date(today());
+    payee.clear();
+    tolerance.clear();
+    category_index = 0;
+    auto_create = false;
+}
+
+bool RecurringModel::start_edit() {
+    if (selected >= static_cast<int>(payments_.size())) {
+        return false;
+    }
+    const auto v = payments_[static_cast<std::size_t>(selected)];
+    reload();
+    const auto& r = v.recurring;
+    editing_ = r.id;
+    name = r.name;
+    amount = amount_text(r.amount, numbers_);
+    frequency_index = static_cast<int>(
+        std::find(kFrequencies.begin(), kFrequencies.end(), r.frequency) - kFrequencies.begin());
+    start = core::format_iso_date(r.anchor);
+    payee = r.payee_pattern;
+    tolerance = r.tolerance.is_zero() ? "" : amount_text(r.tolerance, numbers_);
+    const auto it = std::find(categories_.begin(), categories_.end(), v.category);
+    category_index = v.category.empty() || it == categories_.end()
+                         ? 0
+                         : static_cast<int>(it - categories_.begin());
+    auto_create = r.auto_create;
+    return true;
+}
+
+bool RecurringModel::save() {
+    const auto money = core::parse_money_lenient(core::trim(amount));
+    if (!money || money->is_zero()) {
+        status.fail("enter the amount, negative for payments (e.g. -9,99)");
+        return false;
+    }
+    const auto date = core::parse_iso_date(core::trim(start));
+    if (!date) {
+        status.fail("enter the first due date as YYYY-MM-DD");
+        return false;
+    }
+    std::optional<core::Money> tol;
+    if (!core::trim(tolerance).empty()) {
+        tol = core::parse_money_lenient(core::trim(tolerance));
+        if (!tol) {
+            status.fail("the tolerance must be an amount, e.g. 1,00");
+            return false;
+        }
+    }
+    const auto frequency = kFrequencies[static_cast<std::size_t>(frequency_index)];
+    const std::string category =
+        category_index == 0 ? "" : categories_[static_cast<std::size_t>(category_index)];
+    bool ok = false;
+    if (editing_) {
+        app::RecurringPatch patch;
+        patch.name = name;
+        patch.amount = *money;
+        patch.frequency = frequency;
+        patch.start = *date;
+        patch.payee_pattern = core::trim(payee).empty() ? name : payee;
+        patch.category = category;
+        patch.tolerance = tol.value_or(core::Money{});
+        patch.auto_create = auto_create;
+        ok = guarded(status, [&] { service_.update(*editing_, patch); });
+    } else {
+        app::RecurringSpec spec;
+        spec.name = name;
+        spec.amount = *money;
+        spec.frequency = frequency;
+        spec.start = *date;
+        spec.payee_pattern = payee;
+        spec.category = category;
+        spec.tolerance = tol;
+        spec.auto_create = auto_create;
+        ok = guarded(status, [&] { service_.add(spec); });
+    }
+    if (!ok) {
+        return false;
+    }
+    status.ok(std::string(editing_ ? "Saved " : "Added ") + core::normalize_spaces(name));
+    reload();
+    return true;
+}
+
+bool RecurringModel::remove_selected() {
+    if (selected >= static_cast<int>(payments_.size())) {
+        return false;
+    }
+    const auto r = payments_[static_cast<std::size_t>(selected)].recurring;
+    if (!guarded(status, [&] { service_.remove(r.id); })) {
+        return false;
+    }
+    status.ok("Deleted " + r.name + "; its bookings stay");
+    reload();
+    return true;
+}
+
+bool RecurringModel::toggle_selected() {
+    if (selected >= static_cast<int>(payments_.size())) {
+        return false;
+    }
+    const auto r = payments_[static_cast<std::size_t>(selected)].recurring;
+    app::RecurringPatch patch;
+    patch.active = !r.active;
+    if (!guarded(status, [&] { service_.update(r.id, patch); })) {
+        return false;
+    }
+    status.ok(r.name + (r.active ? " paused" : " resumed"));
+    reload();
+    return true;
+}
+
+bool RecurringModel::accept_selected() {
+    if (!selected_is_suggestion()) {
+        return false;
+    }
+    const auto candidate = candidates_[static_cast<std::size_t>(selected) - payments_.size()];
+    if (!guarded(status, [&] { service_.accept(candidate); })) {
+        return false;
+    }
+    status.ok("Added " + candidate.payee + " (" + std::to_string(candidate.transaction_ids.size()) +
+              " bookings linked)");
+    reload();
+    return true;
+}
+
+std::size_t RecurringModel::run_due() {
+    std::size_t count = 0;
+    guarded(status, [&] { count = service_.run(today()).size(); });
+    if (count > 0) {
+        status.ok("Booked " + std::to_string(count) + " recurring payment(s) that were due");
+    }
+    reload();
+    return count;
 }
 
 } // namespace finance::tui
