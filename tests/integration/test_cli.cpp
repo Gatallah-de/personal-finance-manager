@@ -1,3 +1,4 @@
+#include "../support/fixtures.hpp"
 #include "../support/temp_dir.hpp"
 #include <finance/app/paths.hpp>
 #include <finance/cli/cli.hpp>
@@ -119,6 +120,64 @@ TEST_CASE("cli: user errors exit with 1 and a message", "[cli]") {
     r = cli({"tx", "show", "42"});
     CHECK(r.code == 1);
     CHECK_THAT(r.err, ContainsSubstring("no transaction with id 42"));
+}
+
+TEST_CASE("cli: import, list, map, undo", "[cli][import]") {
+    Cli cli;
+    REQUIRE(cli({"account", "add", "Girokonto", "--iban", "DE89370400440532013000"}).code == 0);
+    REQUIRE(cli({"config", "set", "own-names", "Max Mustermann"}).code == 0);
+    const auto file =
+        finance::app::path_to_utf8(finance::test::fixture_path("sparkasse_2026-12.csv"));
+
+    auto r = cli({"import", file, "--dry-run"});
+    REQUIRE(r.code == 0);
+    CHECK_THAT(r.out, ContainsSubstring("Imported    9 new"));
+    CHECK_THAT(r.out, ContainsSubstring("Dry run: nothing was saved."));
+    CHECK_THAT(cli({"tx", "list"}).out, ContainsSubstring("No transactions"));
+
+    r = cli({"import", file, "-v"});
+    REQUIRE(r.code == 0);
+    CHECK_THAT(r.out, ContainsSubstring("Spotify AB"));
+    CHECK_THAT(r.out, ContainsSubstring("new (transfer)"));
+    CHECK_THAT(r.out, ContainsSubstring("Wohnen (1)"));
+    CHECK_THAT(r.out, ContainsSubstring("Saved as import #1"));
+
+    r = cli({"import", file});
+    CHECK_THAT(r.out, ContainsSubstring("Nothing new to import."));
+    CHECK_THAT(r.out, ContainsSubstring("already imported on"));
+
+    r = cli({"category", "map", "sparkasse", "Wohnen", "Rent"});
+    CHECK_THAT(r.out, ContainsSubstring("updated 1 imported transaction(s)"));
+    CHECK_THAT(cli({"category", "mappings"}).out, ContainsSubstring("Wohnen"));
+
+    CHECK_THAT(cli({"import", "list"}).out, ContainsSubstring("sparkasse_2026-12.csv"));
+    CHECK_THAT(cli({"import", "profiles"}).out, ContainsSubstring("built-in, unverified"));
+    CHECK_THAT(cli({"import", "profile", "show", "sparkasse"}).out,
+               ContainsSubstring("Buchungstag"));
+
+    r = cli({"import", "undo"});
+    CHECK_THAT(r.out, ContainsSubstring("9 transaction(s) deleted"));
+    CHECK_THAT(cli({"tx", "list"}).out, ContainsSubstring("No transactions"));
+
+    r = cli({"import"});
+    CHECK(r.code == 1);
+    r = cli({"import", "does-not-exist.csv"});
+    CHECK(r.code == 1);
+    CHECK_THAT(r.err, ContainsSubstring("cannot open"));
+    r = cli({"config", "set", "nonsense", "1"});
+    CHECK(r.code == 1);
+}
+
+TEST_CASE("cli: custom import profile", "[cli][import]") {
+    Cli cli;
+    auto r = cli({"import", "profile", "add", "mybank", "--delimiter", ",", "--decimal", ".",
+                  "--thousands", "", "--date-format", "%Y-%m-%d", "--col-date", "Date",
+                  "--col-amount", "Amount", "--col-payee", "Name"});
+    REQUIRE(r.code == 0);
+    CHECK_THAT(cli({"import", "profile", "show", "mybank"}).out, ContainsSubstring("user-defined"));
+    r = cli({"import", "profile", "add", "bad", "--col-date", "Date"}); // no amount column
+    CHECK(r.code == 1);
+    CHECK(cli({"import", "profile", "rm", "mybank"}).code == 0);
 }
 
 TEST_CASE("cli: syntax errors are reported by the parser", "[cli]") {

@@ -41,6 +41,8 @@ target_link_libraries(finance_storage PUBLIC finance_core PRIVATE SQLite::SQLite
 finance_set_warnings(finance_storage)
 
 add_library(finance_app STATIC
+    app/config.cpp
+    app/importer.cpp
     app/ledger.cpp
     app/open.cpp
     app/paths.cpp)
@@ -56,6 +58,7 @@ finance_set_warnings(finance_tui)
 add_library(finance_cli STATIC
     cli/cli.cpp
     cli/commands_accounts.cpp
+    cli/commands_import.cpp
     cli/commands_transactions.cpp
     cli/table.cpp)
 target_include_directories(finance_cli PUBLIC cli/include)

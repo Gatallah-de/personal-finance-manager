@@ -1,5 +1,6 @@
 #include "context.hpp"
 #include "table.hpp"
+#include <finance/app/errors.hpp>
 #include <finance/app/paths.hpp>
 #include <finance/core/version.hpp>
 #include <finance/storage/migrations.hpp>
@@ -124,6 +125,57 @@ void register_category_commands(CLI::App& app, Context& context) {
                 const auto it = counts.find(c.id);
                 table.add_row({c.name, std::string(core::to_string(c.kind)),
                                std::to_string(it == counts.end() ? 0 : it->second)});
+            }
+            table.print(context.out);
+        });
+    }
+
+    {
+        struct Options {
+            std::string profile, bank_category, category;
+            bool ignore = false;
+        };
+        auto o = std::make_shared<Options>();
+        auto* map = category->add_subcommand(
+            "map", "Map a bank's own category onto one of yours (also updates imported rows)");
+        map->add_option("profile", o->profile, "Import profile, e.g. sparkasse")->required();
+        map->add_option("bank_category", o->bank_category,
+                        "The bank's category text, e.g. \"Lebensmittel und Drogerie\"")
+            ->required();
+        auto* target = map->add_option("category", o->category, "Your category, e.g. Groceries");
+        map->add_flag("--ignore", o->ignore, "Leave rows with this bank category uncategorised")
+            ->excludes(target);
+        map->callback([&context, o] {
+            if (!o->ignore && o->category.empty()) {
+                throw app::UserError("give the target category, or --ignore");
+            }
+            auto& importer = context.importer();
+            const auto changed =
+                o->ignore ? importer.ignore_bank_category(o->profile, o->bank_category)
+                          : importer.map_bank_category(o->profile, o->bank_category, o->category);
+            context.out << "Mapped '" << o->bank_category << "' to "
+                        << (o->ignore ? std::string("(ignored)") : "'" + o->category + "'");
+            if (changed > 0) {
+                context.out << "; updated " << changed << " imported transaction(s)";
+            }
+            context.out << '\n';
+        });
+    }
+
+    {
+        auto* mappings =
+            category->add_subcommand("mappings", "Show how bank categories map onto yours");
+        mappings->callback([&context] {
+            std::map<core::Id, std::string> names;
+            for (const auto& c : context.ledger().categories()) {
+                names[c.id] = c.name;
+            }
+            Table table({{"Profile"}, {"Bank category"}, {"Category"}});
+            for (const auto& m : context.importer().bank_category_mappings()) {
+                table.add_row({m.profile, m.name,
+                               m.ignored       ? "(ignored)"
+                               : m.category_id ? names[*m.category_id]
+                                               : "(unmapped)"});
             }
             table.print(context.out);
         });
