@@ -1,0 +1,58 @@
+# Terminal UI: manual test checklist
+
+The view-models (`src/tui/models.*`) and the key handling (`make_app`, driven with synthetic
+events) are covered by `tests/unit/test_tui.cpp`. What automated tests cannot cover is a real
+terminal: drawing, resizing, colours and key codes of a particular terminal. Run through this
+list before a release, on Windows Terminal (PowerShell or cmd) and on a Linux terminal.
+
+Use a scratch database, never your real one:
+
+```bash
+finance --db scratch.db account add Girokonto --iban "DE89 3704 0044 0532 0130 00"
+finance --db scratch.db
+```
+
+To look at the screens without a terminal: `finance_tests "[.screens]" -s`.
+
+## Start and frame
+
+- [ ] `finance --db scratch.db` opens full screen; the header shows the version and three tabs.
+- [ ] `q` quits and restores the terminal (prompt and scrollback intact).
+- [ ] Resizing the window redraws without artefacts; the list keeps the selection visible.
+- [ ] `finance --db scratch.db | cat` prints a one-line hint instead of starting the UI.
+
+## Import (tab 2 / F2)
+
+- [ ] Drag `tests/fixtures/csv/sparkasse_2026-12.csv` into the File field (quotes are fine),
+      Enter: the preview lists 11 rows, 9 new, 1 pending, 1 with amount 0.
+- [ ] Nothing appears on tab 1 before Import is pressed.
+- [ ] Import: the summary says "Imported as #1"; "Show transactions" switches to tab 1.
+- [ ] Previewing the same file again: 0 new, "imported before" note.
+- [ ] A non-existent path shows a red error in the status line.
+
+## Transactions (tab 1 / F1)
+
+- [ ] Arrows, PgUp/PgDn, Home/End move the selection; the list scrolls.
+- [ ] Income is green, uncategorised expenses are yellow.
+- [ ] `/` jumps to the search field; typing filters immediately; Tab leaves the field.
+- [ ] The account and category dropdowns filter the list; `u` toggles "Uncategorised".
+- [ ] Month `2026-12` filters; an invalid month shows an error.
+- [ ] `c`, type `din`, Enter: the transaction gets "Dining out"; the selection stays.
+- [ ] `a` hands it back to automatic categorisation (bank category again).
+- [ ] `e` / Enter opens the edit dialog with the values filled in; change the payee, Save.
+- [ ] `n` opens an empty dialog with today's date; an invalid amount shows an error and keeps
+      the dialog open; Esc closes without saving.
+- [ ] `d` asks before deleting; "Keep" and Esc cancel.
+
+## Rules (tab 3 / F3)
+
+- [ ] On an empty rules tab, `n` opens the form.
+- [ ] Pattern `miete`, Category Rent, Look in purpose: Preview reports 1 transaction; Save.
+- [ ] The rule appears with 1 use; on tab 1 the rent row shows Rent.
+- [ ] Space disables the rule (dimmed); the rent row loses its category; Space again restores.
+- [ ] An invalid regex (`(` with match regex) shows an error in the form.
+- [ ] `d` deletes after confirmation.
+
+## Help
+
+- [ ] `?` shows the key list; Esc closes it.

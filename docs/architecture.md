@@ -101,3 +101,19 @@ settings        (key PRIMARY KEY, value)
 | M4 | Terminal UI: transactions, search, editing, import wizard, rules editor |
 | M5 | Budgets and reports (tables, bar charts, CSV export) |
 | M6 | Recurring transactions and detection; release binaries |
+
+## Terminal UI
+
+`src/tui` is split in two:
+
+- **View-models** (`models.hpp`): `TransactionListModel`, `TransactionForm`, `ImportWizard` and
+  `RulesModel` hold all screen state (filters, selection, form fields) and call the app
+  services. They know nothing about FTXUI and are unit-tested directly; service errors become
+  a status message instead of an exception.
+- **Components** (`components.hpp`, `app.cpp`): FTXUI widgets bound to the view-model fields.
+  `make_app` builds the tree without a terminal, so tests drive it with synthetic key events
+  and check the rendered screen. `run` adds the full-screen event loop.
+
+Lists use a small custom component instead of `ftxui::Menu`, because an empty Menu cannot take
+the focus and FTXUI then drops every key event. Manual checks for real terminals are listed in
+[`tui-checklist.md`](tui-checklist.md).

@@ -7,9 +7,9 @@ exports, categorises transactions with editable rules, tracks monthly budgets an
 payments, and shows reports both in an interactive terminal UI and through a scriptable CLI.
 Your data stays in a single SQLite file on your machine.
 
-> **Status: early development (milestone M3 of M6).** Accounts, categories, transactions,
-> bank CSV import and categorisation rules work from the command line; the terminal UI,
-> budgets and reports follow
+> **Status: early development (milestone M4 of M6).** Accounts, transactions, bank CSV
+> import, categorisation rules and the interactive terminal UI work; budgets, reports and
+> recurring payments follow
 > milestone by milestone (see [Roadmap](#roadmap)).
 > The original console app this project started from is preserved at tag
 > [`v0.1-legacy`](https://github.com/Gatallah-de/personal-finance-manager/tree/v0.1-legacy).
@@ -25,6 +25,24 @@ Your data stays in a single SQLite file on your machine.
 - Terminal UI (`finance`) and scriptable CLI (`finance import …`, `finance report --month 2026-06`)
 
 ## Usage
+
+### Terminal UI
+
+Run `finance` without arguments (or `finance tui`) in a terminal:
+
+- **1 Transactions:** search as you type, filter by account, category or month, `c` to
+  assign a category, `a` to let rules decide again, `e`/Enter to edit, `n` new, `d` delete.
+  Income is green, uncategorised expenses are yellow.
+- **2 Import:** pick a CSV (dragging the file into the terminal works), preview what would be
+  imported, then confirm.
+- **3 Rules:** add, edit, enable/disable and delete rules, with a preview of how many
+  transactions would change.
+
+`?` shows all keys, `q` quits. Use Windows Terminal, PowerShell or cmd on Windows; in Git Bash
+(mintty) start it as `winpty finance`, because mintty is not a console. When the output is not a
+terminal (`finance | cat`, scripts), `finance` prints a hint instead.
+
+### Command line
 
 ```bash
 finance account add Girokonto --iban "DE89 3704 0044 0532 0130 00"
@@ -167,7 +185,7 @@ The MinGW build is linked statically, so `finance.exe` runs from any shell.
 | M1 | Core types, SQLite storage, transactions CLI | ✅ |
 | M2 | Bank CSV import with presets and duplicate detection | ✅ |
 | M3 | Rule-based categorisation | ✅ |
-| M4 | Interactive terminal UI | |
+| M4 | Interactive terminal UI | ✅ |
 | M5 | Budgets and reports | |
 | M6 | Recurring transactions, release binaries | |
 
