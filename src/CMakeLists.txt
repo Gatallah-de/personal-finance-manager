@@ -4,6 +4,9 @@
 #   app      use cases / services (added in M1)              -> core, storage
 #   cli, tui front ends                                      -> app (core/storage for now)
 
+include(EmbedMigrations)
+finance_embed_migrations(${CMAKE_CURRENT_BINARY_DIR}/generated/migrations_embedded.cpp)
+
 add_library(finance_core STATIC
     core/csv_writer.cpp
     core/date.cpp
@@ -16,8 +19,17 @@ target_include_directories(finance_core PUBLIC core/include)
 target_compile_definitions(finance_core PRIVATE FINANCE_VERSION="${PROJECT_VERSION}")
 finance_set_warnings(finance_core)
 
-add_library(finance_storage STATIC storage/sqlite_info.cpp)
-target_include_directories(finance_storage PUBLIC storage/include)
+add_library(finance_storage STATIC
+    storage/account_repository.cpp
+    storage/category_repository.cpp
+    storage/database.cpp
+    storage/migrations.cpp
+    storage/sqlite_info.cpp
+    storage/transaction_repository.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/migrations_embedded.cpp)
+target_include_directories(finance_storage
+    PUBLIC storage/include
+    PRIVATE storage)
 target_link_libraries(finance_storage PUBLIC finance_core PRIVATE SQLite::SQLite3)
 finance_set_warnings(finance_storage)
 

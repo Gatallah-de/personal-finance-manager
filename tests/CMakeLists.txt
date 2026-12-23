@@ -5,7 +5,8 @@ add_executable(finance_tests
     unit/test_money.cpp
     unit/test_version.cpp
     unit/test_sqlite.cpp
-    unit/test_tui.cpp)
+    unit/test_tui.cpp
+    integration/test_storage.cpp)
 target_link_libraries(finance_tests PRIVATE
     finance_core finance_storage finance_tui Catch2::Catch2WithMain)
 finance_configure_executable(finance_tests)
