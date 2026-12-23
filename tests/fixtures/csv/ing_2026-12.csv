@@ -1,0 +1,18 @@
+Umsatzanzeige;Datei erstellt am: 15.12.2026 10:00
+;Letztes Update: aktuell
+
+IBAN;DE89 3704 0044 0532 0130 00
+Kontoname;Girokonto
+Bank;ING
+Kunde;Max Mustermann
+Zeitraum;01.12.2026 - 15.12.2026
+Saldo;1.000,00;EUR
+
+Sortierung;Datum absteigend
+
+In der CSV-Datei finden Sie alle bereits gebuchten Umsätze.
+
+Buchung;Wertstellungsdatum;Auftraggeber/Empfänger;Buchungstext;Verwendungszweck;Saldo;Währung;Betrag;Währung
+14.12.2026;14.12.2026;REWE Markt GmbH;Lastschrift;REWE SAGT DANKE 12345;1.000,00;EUR;-23,40;EUR
+13.12.2026;13.12.2026;Muster GmbH;Gehalt/Rente;Gehalt Dezember;1.023,40;EUR;1.250,00;EUR
+12.12.2026;12.12.2026;Bäckerei Schäfer;Lastschrift;Brötchen;-226,60;EUR;-3,20;EUR

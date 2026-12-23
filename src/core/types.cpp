@@ -37,6 +37,8 @@ std::string_view to_string(CategorySource source) noexcept {
         return "rule";
     case CategorySource::Manual:
         return "manual";
+    case CategorySource::Import:
+        return "import";
     }
     return "none";
 }
@@ -50,6 +52,9 @@ std::optional<CategorySource> parse_category_source(std::string_view text) {
     }
     if (text == "manual") {
         return CategorySource::Manual;
+    }
+    if (text == "import") {
+        return CategorySource::Import;
     }
     return std::nullopt;
 }

@@ -8,10 +8,15 @@ include(EmbedMigrations)
 finance_embed_migrations(${CMAKE_CURRENT_BINARY_DIR}/generated/migrations_embedded.cpp)
 
 add_library(finance_core STATIC
+    core/csv_reader.cpp
     core/csv_writer.cpp
     core/date.cpp
+    core/encoding.cpp
     core/iban.cpp
+    core/import_profile.cpp
     core/money.cpp
+    core/sha256.cpp
+    core/statement.cpp
     core/text.cpp
     core/types.cpp
     core/version.cpp)

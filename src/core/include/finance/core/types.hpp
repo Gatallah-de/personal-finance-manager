@@ -14,8 +14,9 @@ using Id = std::int64_t;
 
 enum class CategoryKind { Expense, Income, Transfer };
 
-/// How a transaction got its category. A manual choice is never overwritten by rules.
-enum class CategorySource { None, Rule, Manual };
+/// How a transaction got its category. Precedence when categorising automatically:
+/// Manual (never overwritten) > Rule > Import (the bank's own category, mapped) > None.
+enum class CategorySource { None, Rule, Manual, Import };
 
 std::string_view to_string(CategoryKind kind) noexcept;
 std::optional<CategoryKind> parse_category_kind(std::string_view text);
@@ -49,6 +50,9 @@ struct Transaction {
     std::string notes;
     std::optional<Id> category_id;
     CategorySource category_source = CategorySource::None;
+    std::string bank_category; // the bank's own category text, kept for re-mapping
+    std::string booking_text;  // e.g. "KARTENZAHLUNG", "GUTSCHR. UEBERWEISUNG"
+    std::optional<Id> import_batch_id;
     std::optional<std::string> fingerprint; // set for imported rows (duplicate detection)
 };
 
