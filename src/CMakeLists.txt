@@ -2,7 +2,7 @@
 #   core     pure domain logic, no I/O
 #   storage  SQLite wrapper, migrations, repositories       -> core
 #   app      use cases / services                            -> core, storage
-#   cli, tui front ends                                      -> app (core/storage for now)
+#   cli, tui front ends                                      -> app
 
 include(EmbedMigrations)
 finance_embed_migrations(${CMAKE_CURRENT_BINARY_DIR}/generated/migrations_embedded.cpp)
@@ -46,11 +46,15 @@ target_include_directories(finance_tui PUBLIC tui/include)
 target_link_libraries(finance_tui PUBLIC finance_core PRIVATE ftxui::ftxui)
 finance_set_warnings(finance_tui)
 
-add_library(finance_cli STATIC cli/cli.cpp)
+add_library(finance_cli STATIC
+    cli/cli.cpp
+    cli/commands_accounts.cpp
+    cli/commands_transactions.cpp
+    cli/table.cpp)
 target_include_directories(finance_cli PUBLIC cli/include)
 target_link_libraries(finance_cli
     PUBLIC finance_core
-    PRIVATE finance_storage finance_tui CLI11::CLI11)
+    PRIVATE finance_app finance_tui CLI11::CLI11)
 finance_set_warnings(finance_cli)
 
 add_executable(finance main.cpp)
