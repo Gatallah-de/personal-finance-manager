@@ -4,7 +4,14 @@
 #   app      use cases / services (added in M1)              -> core, storage
 #   cli, tui front ends                                      -> app (core/storage for now)
 
-add_library(finance_core STATIC core/version.cpp)
+add_library(finance_core STATIC
+    core/csv_writer.cpp
+    core/date.cpp
+    core/iban.cpp
+    core/money.cpp
+    core/text.cpp
+    core/types.cpp
+    core/version.cpp)
 target_include_directories(finance_core PUBLIC core/include)
 target_compile_definitions(finance_core PRIVATE FINANCE_VERSION="${PROJECT_VERSION}")
 finance_set_warnings(finance_core)

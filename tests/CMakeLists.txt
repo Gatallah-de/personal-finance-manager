@@ -1,6 +1,8 @@
 include(Catch)
 
 add_executable(finance_tests
+    unit/test_core_misc.cpp
+    unit/test_money.cpp
     unit/test_version.cpp
     unit/test_sqlite.cpp
     unit/test_tui.cpp)
