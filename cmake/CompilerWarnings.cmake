@@ -11,7 +11,10 @@ function(finance_set_warnings target)
             -Wall -Wextra -Wpedantic
             -Wshadow -Wconversion -Wsign-conversion
             -Wnon-virtual-dtor -Wold-style-cast -Woverloaded-virtual
-            -Wnull-dereference -Wimplicit-fallthrough)
+            -Wimplicit-fallthrough
+            # GCC reports false positives inside libstdc++ when optimising (seen with GCC 15
+            # in <streambuf>), so this one is only enabled for unoptimised builds.
+            $<$<CONFIG:Debug>:-Wnull-dereference>)
         if(FINANCE_WARNINGS_AS_ERRORS)
             target_compile_options(${target} PRIVATE -Werror)
         endif()

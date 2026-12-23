@@ -55,9 +55,9 @@ target_include_directories(finance_app PUBLIC app/include)
 target_link_libraries(finance_app PUBLIC finance_core finance_storage)
 finance_set_warnings(finance_app)
 
-add_library(finance_tui STATIC tui/app.cpp)
+add_library(finance_tui STATIC tui/app.cpp tui/models.cpp)
 target_include_directories(finance_tui PUBLIC tui/include)
-target_link_libraries(finance_tui PUBLIC finance_core PRIVATE ftxui::ftxui)
+target_link_libraries(finance_tui PUBLIC finance_app PRIVATE ftxui::ftxui)
 finance_set_warnings(finance_tui)
 
 add_library(finance_cli STATIC

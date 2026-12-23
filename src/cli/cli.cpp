@@ -9,7 +9,13 @@
 
 #include <CLI/CLI.hpp>
 
+#include <cstdio>
 #include <iostream>
+#ifdef _WIN32
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
 #include <string>
 
 namespace finance::cli {
@@ -82,7 +88,8 @@ std::string format_amount(core::Money amount) {
 
 // --- Entry points -----------------------------------------------------------------------
 
-int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& err) {
+int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& err,
+        bool interactive) {
     CLI::App app{"Personal finance manager: import bank CSVs, categorise, budget, report.",
                  "finance"};
     app.set_version_flag("-V,--version", "finance " + std::string(core::version()) + " (SQLite " +
@@ -101,6 +108,7 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
     register_import_commands(app, context);
     register_rule_commands(app, context);
     register_config_commands(app, context);
+    auto* tui_command = app.add_subcommand("tui", "Start the interactive terminal UI (default)");
 
     std::vector<const char*> argv{"finance"};
     for (const auto& arg : args) {
@@ -109,6 +117,16 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
 
     try {
         app.parse(static_cast<int>(argv.size()), argv.data());
+        const bool start_tui = app.get_subcommands().empty() || tui_command->parsed();
+        if (start_tui && !interactive) {
+            out << "finance " << core::version()
+                << ": run it in a terminal for the interactive UI, or see finance --help for "
+                   "the commands.\n";
+            return 0;
+        }
+        if (start_tui) {
+            return tui::run(context.database());
+        }
     } catch (const CLI::ParseError& e) {
         return app.exit(e, out, err);
     } catch (const app::UserError& e) {
@@ -122,11 +140,18 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
         return 2;
     }
 
-    if (app.get_subcommands().empty()) {
-        out << tui::render_placeholder() << '\n';
-    }
     return 0;
 }
+
+namespace {
+bool stdin_and_stdout_are_terminals() {
+#ifdef _WIN32
+    return _isatty(_fileno(stdin)) != 0 && _isatty(_fileno(stdout)) != 0;
+#else
+    return isatty(fileno(stdin)) != 0 && isatty(fileno(stdout)) != 0;
+#endif
+}
+} // namespace
 
 int run_main(int argc, char** argv) {
     CLI::App converter; // ensure_utf8 keeps the converted strings alive in the App
@@ -135,7 +160,7 @@ int run_main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         args.emplace_back(utf8_argv[i]);
     }
-    return run(args, std::cout, std::cerr);
+    return run(args, std::cout, std::cerr, stdin_and_stdout_are_terminals());
 }
 
 } // namespace finance::cli
