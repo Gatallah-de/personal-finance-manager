@@ -9,10 +9,26 @@ namespace finance::app {
 
 namespace {
 
-constexpr std::array<SettingInfo, 1> kSettings = {{
+constexpr std::array<SettingInfo, 2> kSettings = {{
     {"own_names", "Your name as it appears as payee on transfers between your own accounts "
                   "(several separated by ';'). Such transfers are categorised as transfers."},
+    {"number_format", "How amounts are shown: de = 1.234,56 (default), en = 1,234.56, "
+                      "plain = 1234.56. CSV output always uses plain numbers."},
 }};
+
+std::optional<core::NumberFormat> parse_number_format(std::string_view value) {
+    const std::string v = core::to_lower_ascii(core::trim(value));
+    if (v == "de" || v == "de-de") {
+        return core::kGermanNumbers;
+    }
+    if (v == "en" || v == "en-us" || v == "en-gb") {
+        return core::kEnglishNumbers;
+    }
+    if (v == "plain") {
+        return core::kPlainNumbers;
+    }
+    return std::nullopt;
+}
 
 std::string canonical_key(std::string_view key) {
     std::string result = core::to_lower_ascii(core::trim(key));
@@ -40,7 +56,16 @@ std::optional<std::string> Config::get(std::string_view key) {
 }
 
 void Config::set(std::string_view key, std::string_view value) {
-    settings_.set(canonical_key(key), core::trim(value));
+    const std::string canonical = canonical_key(key);
+    if (canonical == "number_format" && !parse_number_format(value)) {
+        throw UserError("number_format must be de, en or plain");
+    }
+    settings_.set(canonical, core::trim(value));
+}
+
+core::NumberFormat Config::number_format() {
+    return parse_number_format(settings_.get("number_format").value_or("de"))
+        .value_or(core::kGermanNumbers);
 }
 
 void Config::unset(std::string_view key) {

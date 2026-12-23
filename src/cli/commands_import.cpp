@@ -344,6 +344,15 @@ void register_import_commands(CLI::App& app, Context& context) {
         options.dry_run = o->dry_run;
         const auto report = context.importer().import_file(app::utf8_to_path(o->file), options);
         print_report(context, report, o->verbose);
+        if (report.batch_id) {
+            std::set<app::Month> months;
+            for (const auto& row : report.results) {
+                if (row.outcome == app::RowOutcome::Imported) {
+                    months.insert(row.row.booking_date.year() / row.row.booking_date.month());
+                }
+            }
+            print_budget_warnings(context, months);
+        }
     });
 }
 

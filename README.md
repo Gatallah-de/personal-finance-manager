@@ -7,10 +7,9 @@ exports, categorises transactions with editable rules, tracks monthly budgets an
 payments, and shows reports both in an interactive terminal UI and through a scriptable CLI.
 Your data stays in a single SQLite file on your machine.
 
-> **Status: early development (milestone M4 of M6).** Accounts, transactions, bank CSV
-> import, categorisation rules and the interactive terminal UI work; budgets, reports and
-> recurring payments follow
-> milestone by milestone (see [Roadmap](#roadmap)).
+> **Status: early development (milestone M5 of M6).** Accounts, transactions, bank CSV
+> import, categorisation rules, the interactive terminal UI, budgets and reports work;
+> recurring payments follow in M6 (see [Roadmap](#roadmap)).
 > The original console app this project started from is preserved at tag
 > [`v0.1-legacy`](https://github.com/Gatallah-de/personal-finance-manager/tree/v0.1-legacy).
 
@@ -37,6 +36,9 @@ Run `finance` without arguments (or `finance tui`) in a terminal:
   imported, then confirm.
 - **3 Rules:** add, edit, enable/disable and delete rules, with a preview of how many
   transactions would change.
+- **4 Reports:** the month's income, spending and net against the month before, spending by
+  category and budgets as bars, and a 12-month trend. Left/Right (or `[` `]`) change the month,
+  `b` sets or removes a budget from the shown month on.
 
 `?` shows all keys, `q` quits. Use Windows Terminal, PowerShell or cmd on Windows; in Git Bash
 (mintty) start it as `winpty finance`, because mintty is not a console. When the output is not a
@@ -135,8 +137,36 @@ finance tx edit 42 --auto                         # undo a manual category: rule
   transaction that was not categorised by hand (`--dry-run -v` shows the effect first), and
   new imports and `tx add` use the rules. After changing `own-names`, run `finance rule apply`.
 
-Amounts may be typed as `12.50`, `12,50` or `1.234,56`; ambiguous input such as `1.234` is
-rejected instead of guessed. Run `finance <command> --help` for all options.
+### Budgets and reports
+
+```bash
+finance budget set Groceries 400                 # per month, from this month on
+finance budget set Groceries 350 --from 2027-01  # a change keeps earlier months as they were
+finance budget list --month 2026-12              # budget, spent, left, % used
+finance report --month 2026-12                   # month overview
+finance report top --year 2026 --limit 5         # categories with the most spending
+finance report trend --to 2026-12                # 12 months of income, spending and net
+finance report --month 2026-12 --format csv > december.csv
+```
+
+- **Warnings:** `import` and `tx add` print a warning when a budget reaches 80 % and when it is
+  exceeded (100 %).
+- **What counts:** income and expense categories count as income and spending; a refund in an
+  expense category reduces its spending. Transfer categories (transfers between your own
+  accounts, cash deposits) are left out and shown separately. Uncategorised transactions count
+  by their sign.
+- **Currencies:** reports cover one currency; with accounts in several, choose one with
+  `--currency`. `--account` limits a report to one account.
+- Every report and `budget list` take `--format csv`; CSV always uses plain numbers
+  (`-1234.56`).
+
+### Number format
+
+Amounts are shown in German format (`-1.234,56`) by default. Change it with
+`finance config set number-format en` (`-1,234.56`) or `plain` (`-1234.56`).
+
+Amounts may be typed as `12.50`, `12,50` or `1.234,56` whatever the display format; ambiguous
+input such as `1.234` is rejected instead of guessed. Run `finance <command> --help` for all options.
 
 The database is a single SQLite file: `%APPDATA%\finance\finance.db` on Windows,
 `~/.local/share/finance/finance.db` on Linux (or `$XDG_DATA_HOME`). Override it with
@@ -186,7 +216,7 @@ The MinGW build is linked statically, so `finance.exe` runs from any shell.
 | M2 | Bank CSV import with presets and duplicate detection | ✅ |
 | M3 | Rule-based categorisation | ✅ |
 | M4 | Interactive terminal UI | ✅ |
-| M5 | Budgets and reports | |
+| M5 | Budgets and reports | ✅ |
 | M6 | Recurring transactions, release binaries | |
 
 ## License

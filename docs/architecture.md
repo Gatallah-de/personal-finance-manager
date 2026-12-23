@@ -102,12 +102,26 @@ settings        (key PRIMARY KEY, value)
 | M5 | Budgets and reports (tables, bar charts, CSV export) |
 | M6 | Recurring transactions and detection; release binaries |
 
+## Reports and budgets
+
+- `storage::ReportRepository::totals` is the one report query: sums per month, category and
+  sign, filtered by period, currency and optionally account. Everything else is computed in
+  `app::ReportService` from those rows, so all reports classify transactions the same way:
+  by the category's kind (income, expense, transfer), and by sign when uncategorised.
+- Shares are relative to gross spending (or income), so an expense category that ends a month
+  positive (a large refund) gets 0 % instead of pushing the others past 100 %.
+- Budgets use the existing `budgets` table: a month uses the row with the latest `valid_from`
+  not after it. `budget set --from` inserts or replaces that month's row, so earlier months
+  keep their amount. Levels: below 80 % ok, from 80 % warning, from 100 % exceeded.
+- The display number format (`number_format` setting, default `de`) is applied in the CLI and
+  TUI only; CSV output and the database are unaffected.
+
 ## Terminal UI
 
 `src/tui` is split in two:
 
-- **View-models** (`models.hpp`): `TransactionListModel`, `TransactionForm`, `ImportWizard` and
-  `RulesModel` hold all screen state (filters, selection, form fields) and call the app
+- **View-models** (`models.hpp`): `TransactionListModel`, `TransactionForm`, `ImportWizard`,
+  `RulesModel` and `ReportsModel` hold all screen state (filters, selection, form fields) and call the app
   services. They know nothing about FTXUI and are unit-tested directly; service errors become
   a status message instead of an exception.
 - **Components** (`components.hpp`, `app.cpp`): FTXUI widgets bound to the view-model fields.

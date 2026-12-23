@@ -1,5 +1,6 @@
 #pragma once
 
+#include <finance/core/money.hpp>
 #include <finance/storage/database.hpp>
 #include <finance/storage/settings_repository.hpp>
 
@@ -33,6 +34,9 @@ public:
     /// Names that identify the user as payee: transfers to or from them are moves between
     /// the user's own accounts, not income or spending. From the `own_names` setting.
     [[nodiscard]] std::vector<std::string> own_names();
+
+    /// How amounts are displayed (`number_format` setting); German by default.
+    [[nodiscard]] core::NumberFormat number_format();
 
 private:
     storage::SettingsRepository settings_;

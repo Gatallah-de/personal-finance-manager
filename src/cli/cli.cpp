@@ -30,9 +30,15 @@ std::filesystem::path Context::database_path() const {
     return app::resolve_database_path(explicit_path);
 }
 
+namespace {
+// Display format for amounts; set from the number_format setting when the database opens.
+core::NumberFormat g_display_format = core::kGermanNumbers;
+} // namespace
+
 storage::Database& Context::database() {
     if (!db_) {
         db_.emplace(app::open_database(database_path()));
+        g_display_format = app::Config(*db_).number_format();
     }
     return *db_;
 }
@@ -83,13 +89,18 @@ core::Date parse_date_argument(const std::string& text) {
 }
 
 std::string format_amount(core::Money amount) {
-    return core::format_money(amount);
+    return core::format_money(amount, g_display_format);
+}
+
+std::string csv_amount(core::Money amount) {
+    return core::format_money(amount, core::kPlainNumbers);
 }
 
 // --- Entry points -----------------------------------------------------------------------
 
 int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& err,
         bool interactive) {
+    g_display_format = core::kGermanNumbers;
     CLI::App app{"Personal finance manager: import bank CSVs, categorise, budget, report.",
                  "finance"};
     app.set_version_flag("-V,--version", "finance " + std::string(core::version()) + " (SQLite " +
@@ -107,6 +118,7 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
     register_transaction_commands(app, context);
     register_import_commands(app, context);
     register_rule_commands(app, context);
+    register_report_and_budget_commands(app, context);
     register_config_commands(app, context);
     auto* tui_command = app.add_subcommand("tui", "Start the interactive terminal UI (default)");
 
