@@ -80,8 +80,9 @@ TEST_CASE("recurring: detection finds regular series", "[recurring]") {
         in.push_back(booking(++id, d, d < 2026y / October / 1 ? -999 : -1099, "Spotify"));
     }
     // Groceries: frequent, irregular, varying amounts.
-    for (int day = 1; day <= 28; day += 3) {
-        in.push_back(booking(++id, 2026y / December / day, -1000 - day * 137, "REWE"));
+    for (unsigned d = 1; d <= 28; d += 3) {
+        in.push_back(booking(++id, 2026y / December / std::chrono::day{d},
+                             -1000 - static_cast<std::int64_t>(d) * 137, "REWE"));
     }
     // A cancelled gym membership: monthly until July.
     for (const auto& d :

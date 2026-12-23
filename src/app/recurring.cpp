@@ -22,8 +22,8 @@ bool before(core::Date a, core::Date b) {
     return sys_days{a} < sys_days{b};
 }
 
-core::Date add_days(core::Date date, int days) {
-    return core::Date{sys_days{date} + std::chrono::days{days}};
+core::Date add_days(core::Date date, int count) {
+    return core::Date{sys_days{date} + std::chrono::days{count}};
 }
 
 int distance_days(core::Date a, core::Date b) {

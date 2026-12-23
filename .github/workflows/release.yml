@@ -43,11 +43,11 @@ jobs:
         with:
           msystem: UCRT64
           update: true
+          install: zip
           pacboy: >-
             gcc:p
             cmake:p
             ninja:p
-            zip:p
       - name: Build
         run: cmake --preset release && cmake --build --preset release
       - name: Test

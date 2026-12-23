@@ -519,22 +519,22 @@ TEST_CASE("tui: README screenshots", "[.screenshot]") {
     const char* restaurants[] = {"Pizzeria Roma", "Café Central", "Sushi Bar"};
     for (unsigned m = 1; m <= 12; ++m) {
         const auto ym = 2026y / month{m};
-        const auto day = [&](unsigned d) { return core::Date{ym / std::chrono::day{d}}; };
-        add(day(1), -115000, "Hausverwaltung Muster", "Rent");
-        add(day(3), -5800, "Deutsche Bahn", "Transport");
-        add(day(5), -1099, "Spotify", "Subscriptions");
-        add(day(12), -1399, "Netflix", "Subscriptions");
-        add(day(15), -8500, "Stadtwerke", "Utilities");
-        add(day(28), 320000, "Muster GmbH", "Salary");
+        const auto on = [&](unsigned d) { return core::Date{ym / std::chrono::day{d}}; };
+        add(on(1), -115000, "Hausverwaltung Muster", "Rent");
+        add(on(3), -5800, "Deutsche Bahn", "Transport");
+        add(on(5), -1099, "Spotify", "Subscriptions");
+        add(on(12), -1399, "Netflix", "Subscriptions");
+        add(on(15), -8500, "Stadtwerke", "Utilities");
+        add(on(28), 320000, "Muster GmbH", "Salary");
         for (unsigned d = 2; d <= 27; d += 3) {
-            add(day(d), -random(1500, 9000), grocers[random(0, 3)], "Groceries");
+            add(on(d), -random(1500, 9000), grocers[random(0, 3)], "Groceries");
         }
         for (int i = 0; i < 3; ++i) {
-            add(day(static_cast<unsigned>(random(1, 28))), -random(1800, 5500),
+            add(on(static_cast<unsigned>(random(1, 28))), -random(1800, 5500),
                 restaurants[random(0, 2)], "Dining out");
         }
         for (int i = 0; i < random(1, 3); ++i) {
-            add(day(static_cast<unsigned>(random(1, 28))), -random(2000, 14000), "Amazon",
+            add(on(static_cast<unsigned>(random(1, 28))), -random(2000, 14000), "Amazon",
                 "Shopping");
         }
     }

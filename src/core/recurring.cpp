@@ -16,14 +16,14 @@ int days_between(Date from, Date to) {
     return static_cast<int>((sys_days{to} - sys_days{from}).count());
 }
 
-Date add_days(Date date, int days) {
-    return Date{sys_days{date} + std::chrono::days{days}};
+Date add_days(Date date, int count) {
+    return Date{sys_days{date} + std::chrono::days{count}};
 }
 
-Date add_months_clamped(Date anchor, int months) {
-    const year_month ym = year_month{anchor.year(), anchor.month()} + std::chrono::months{months};
-    const auto last = year_month_day_last{ym.year(), month_day_last{ym.month()}}.day();
-    return Date{ym.year(), ym.month(), std::min(anchor.day(), last)};
+Date add_months_clamped(Date anchor, int count) {
+    const year_month ym = year_month{anchor.year(), anchor.month()} + std::chrono::months{count};
+    const auto month_end = year_month_day_last{ym.year(), month_day_last{ym.month()}}.day();
+    return Date{ym.year(), ym.month(), std::min(anchor.day(), month_end)};
 }
 
 struct Range {
@@ -244,22 +244,22 @@ std::vector<Candidate> detect_recurring(std::vector<DetectionInput> bookings, Da
             continue;
         }
 
-        const auto& last = list.back();
+        const auto& latest = list.back();
         // Still running: the last booking is not long overdue.
         const int overdue_after =
             period_days(*frequency) + period_days(*frequency) / 2 + match_window_days(*frequency);
-        if (days_between(last.date, as_of) > overdue_after) {
+        if (days_between(latest.date, as_of) > overdue_after) {
             continue;
         }
 
         Candidate candidate;
-        candidate.account_id = last.account_id;
-        candidate.payee = normalize_spaces(last.payee);
-        candidate.amount = last.amount;
+        candidate.account_id = latest.account_id;
+        candidate.payee = normalize_spaces(latest.payee);
+        candidate.amount = latest.amount;
         std::int64_t tolerance = 0;
         for (const auto a : amounts) {
             const std::int64_t d =
-                a > last.amount.cents() ? a - last.amount.cents() : last.amount.cents() - a;
+                a > latest.amount.cents() ? a - latest.amount.cents() : latest.amount.cents() - a;
             if (d <= 2 * allowed) {
                 tolerance = std::max(tolerance, d);
             }
@@ -267,8 +267,8 @@ std::vector<Candidate> detect_recurring(std::vector<DetectionInput> bookings, Da
         candidate.tolerance = Money::from_cents(tolerance);
         candidate.frequency = *frequency;
         candidate.first = list.front().date;
-        candidate.last = last.date;
-        candidate.next_due = next_occurrence(last.date, *frequency, last.date);
+        candidate.last = latest.date;
+        candidate.next_due = next_occurrence(latest.date, *frequency, latest.date);
         std::map<Id, int> categories;
         for (const auto& b : list) {
             candidate.transaction_ids.push_back(b.id);
