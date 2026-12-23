@@ -17,6 +17,9 @@ public:
     std::string getCategory() const;
     double getAmount() const;
     std::string getDate() const;
+
+    // Returns "Income" or "Expense" for any capitalisation (or 1/2), else "".
+    static std::string normalizeType(const std::string& input);
 };
 
 #endif

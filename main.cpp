@@ -43,11 +43,21 @@ int main() {
 
         if (choice == 1) {
             std::string type, category, date;
-            double amount;
-            if (!promptLine("Type (Income/Expense): ", type) ||
-                !promptLine("Category: ", category) ||
-                !promptNumber("Amount: ", amount) ||
-                !promptLine("Date (YYYY-MM-DD): ", date)) {
+            double amount = 0.0;
+            bool gotInput = true;
+
+            std::string rawType;
+            while ((gotInput = promptLine("Type (Income/Expense): ", rawType)) &&
+                   (type = Transaction::normalizeType(rawType)).empty()) {
+                std::cout << "Please enter Income or Expense.\n";
+            }
+            gotInput = gotInput && promptLine("Category: ", category);
+            while (gotInput && (gotInput = promptNumber("Amount: ", amount)) && amount <= 0) {
+                std::cout << "Amount must be greater than 0.\n";
+            }
+            gotInput = gotInput && promptLine("Date (YYYY-MM-DD): ", date);
+
+            if (!gotInput) {
                 std::cout << "\nEnd of input, transaction discarded, saving.\n";
                 break;
             }
